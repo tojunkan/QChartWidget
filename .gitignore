@@ -48,5 +48,5 @@ scripts/config.local.bat
 # QtMsBuild
 QtMsBuild/
 
-# testing temporary files
-Testing/
+# testing temporary files（仅根目录 CTest 产物；不要忽略 docs/testing/）
+/Testing/
