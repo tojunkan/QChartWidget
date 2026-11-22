@@ -8,6 +8,7 @@ set(QCHART_UNIT_HEADERS
     tests/test_test_support_events_observation.h
     tests/test_test_support_fixtures_data_probe.h
     tests/test_widget_smoke.h
+    tests/test_widget_lifecycle.h
     tests/test_test_support_gl.h
 )
 
@@ -18,6 +19,7 @@ set(QCHART_UNIT_SOURCES
     tests/test_test_support_events_observation.cpp
     tests/test_test_support_fixtures_data_probe.cpp
     tests/test_widget_smoke.cpp
+    tests/test_widget_lifecycle.cpp
     tests/test_test_support_gl.cpp
 )
 

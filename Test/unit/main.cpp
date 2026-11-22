@@ -13,6 +13,7 @@
 #include "test_test_support_events_observation.h"
 #include "test_test_support_fixtures_data_probe.h"
 #include "test_widget_smoke.h"
+#include "test_widget_lifecycle.h"
 #include "test_test_support_gl.h"
 
 int main(int argc, char* argv[])
@@ -55,6 +56,7 @@ int main(int argc, char* argv[])
     run(new TestSupportEventsObservation, "TestSupportEventsObservation");
     run(new TestSupportFixturesDataProbe, "TestSupportFixturesDataProbe");
     run(new TestWidgetSmoke, "TestWidgetSmoke");
+    run(new TestWidgetLifecycle, "TestWidgetLifecycle");
     run(new TestSupportGL, "TestSupportGL");
 
     if (!selected.isEmpty() && !ranSelected) {

@@ -14,6 +14,7 @@
 #include <QRectF>
 #include <QColor>
 #include <QList>
+#include <QPointer>
 #include <memory>
 
 class QChartAbstractLayer;   // 4a：层列表改抽象层类型（二维/三维层公共基类）
@@ -55,7 +56,7 @@ public:
 
     // ===== 图层管理（单层：2D/3D 均只持有一个图层）=====
     void addLayer(QChartAbstractLayer* layer);   // 设置唯一图层（重复调用以最后一次为准）
-    QChartAbstractLayer* layer() const { return m_layer; }
+    QChartAbstractLayer* layer() const;          // QPointer 访问器（定义在 .cpp，避免头文件要求完整类型）
 
     // ===== 布局 / plotArea =====
     /// 触发 layoutAxes()（重算 plotArea 并广播 plotAreaChanged）
@@ -123,7 +124,7 @@ protected:
     virtual void pushContextToLayers();
 
     // ===== 成员 =====
-    QChartAbstractLayer* m_layer = nullptr;   // 唯一图层（非持有，调用方保证生命周期）
+    QPointer<QChartAbstractLayer> m_layer;   // 唯一图层（非持有；QPointer 兜底先于 widget 销毁）
     QRectF m_plotArea;
     bool m_layoutDirty = true;
     bool m_interactionEnabled = true;   // 4f：最小交互开关（默认开；关闭后鼠标事件零效果）

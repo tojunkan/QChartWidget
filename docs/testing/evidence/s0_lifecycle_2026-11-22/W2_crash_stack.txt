@@ -1,0 +1,43 @@
+A crash occurred in E:\Dujia\DuRunHan\Programs\cplusplus\QChartWidget\build-msvc\Test\unit\QChartUnitTests.exe.
+While testing layerDestroyedBeforeWidget
+Function time: 7ms Total time: 543ms
+
+Exception address: 0x00007FF6B4D6A62F
+Exception code   : 0xc0000005
+Nearby symbol    : std::_Func_class<void>::_Tidy
+
+Stack:
+#  1: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+#  2: UnhandledExceptionFilter() - 0x00007FFAEEF8F8D0
+#  3: strncpy() - 0x00007FFAF1CDC790
+#  4: _C_specific_handler() - 0x00007FFAF1C976A0
+#  5: _chkstk() - 0x00007FFAF1CDAAA0
+#  6: RtlWow64GetCurrentMachine() - 0x00007FFAF1C36340
+#  7: KiUserExceptionDispatcher() - 0x00007FFAF1CDA450
+#  8: std::_Func_class<void>::_Tidy() - 0x00007FF6B4D6A600
+#  9: std::function<void __cdecl(void)>::operator=() - 0x00007FF6B4D69EF0
+# 10: QChartAbstractWidget::~QChartAbstractWidget() - 0x00007FF6B4D65580
+# 11: QChartWidget::~QChartWidget() - 0x00007FF6B4D577D0
+# 12: TestWidgetLifecycle::layerDestroyedBeforeWidget() - 0x00007FF6B4D01D40
+# 13: TestWidgetLifecycle::qt_static_metacall() - 0x00007FF6B4D08150
+# 14: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 15: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 16: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 17: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 18: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 19: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 20: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 21: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 22: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 23: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 24: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 25: QTestLog::enterTestFunction() - 0x00007FFA67AD610E
+# 26: `main'::`2'::<lambda_1>::operator()() - 0x00007FF6B4CE2850
+# 27: main() - 0x00007FF6B4CE2090
+# 28: invoke_main() - 0x00007FF6B4DED720
+# 29: __scrt_common_main_seh() - 0x00007FF6B4DED4D0
+# 30: __scrt_common_main() - 0x00007FF6B4DED4B0
+# 31: mainCRTStartup() - 0x00007FF6B4DED7E0
+# 32: BaseThreadInitThunk() - 0x00007FFAF0D4DD90
+# 33: RtlUserThreadStart() - 0x00007FFAF1C39C40
+

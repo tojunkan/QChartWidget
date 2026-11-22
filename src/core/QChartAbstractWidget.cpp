@@ -148,12 +148,20 @@ void QChartAbstractWidget::setRenderBackend(RenderBackend backend)
 
 // ===== 图层管理 =====
 
+QChartAbstractLayer* QChartAbstractWidget::layer() const
+{
+    return m_layer.data();
+}
+
 void QChartAbstractWidget::addLayer(QChartAbstractLayer* layer)
 {
-    if (!layer || m_layer == layer) return;
-    // 换层：先把旧层背上的"重绘请求"摘掉，免得它继续指向本 widget
-    if (m_layer)
+    if (!layer || m_layer.data() == layer) return;
+    // 换层：断开旧层到本 widget 的所有连接（含派生类接的 viewChanged），再摘掉重绘回调。
+    // 只解绑 scheduleRepaint 会留下旧层的 viewChanged 继续驱动本 widget（W9 的根因）。
+    if (m_layer) {
+        disconnect(m_layer.data(), nullptr, this, nullptr);
         m_layer->scheduleRepaint = nullptr;
+    }
     m_layer = layer;
     // 注入重绘请求：layer 置脏后自己喊重画（"脏表非空 ⇒ 必须有一帧 paint 排队"）。
     // 不给信号、不加 Q_OBJECT：layer 只需知道"我要重画"，不需要知道调用者是谁。

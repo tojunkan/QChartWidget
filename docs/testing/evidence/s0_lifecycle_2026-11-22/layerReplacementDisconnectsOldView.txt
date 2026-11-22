@@ -1,0 +1,28 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.1, Qt 6.11.1 (x86_64-little_endian-llp64 shared (dynamic) debug build; by MSVC 2022), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: setRange: -5 → 5
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: setRange: -5 → 5
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: setRange: -9 → 11
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::layerReplacementDisconnectsOldView() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+FAIL!  : TestWidgetLifecycle::layerReplacementDisconnectsOldView() Compared values are not the same
+   Actual   (layerB.numericBoundsFromAxes()): QRectF(-9,-10 20x20) (bottomright 11,10)
+   Expected (before)                        : QRectF(-5,-5 10x10) (bottomright 5,5)
+E:\Dujia\DuRunHan\Programs\cplusplus\QChartWidget\Test\unit\tests\test_widget_lifecycle.cpp(270) : failure location
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 2 passed, 1 failed, 0 skipped, 0 blacklisted, 6ms
+********* Finished testing of TestWidgetLifecycle *********

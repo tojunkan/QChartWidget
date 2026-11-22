@@ -8,6 +8,7 @@
 #define QCHARTLAYER_H
 #include <QObject>
 #include <QList>
+#include <QPointer>
 #include <QRectF>
 #include <QPointF>
 #include <QPainter>
@@ -47,9 +48,9 @@ public:
     // 4b：删除 setNumericBounds(QRectF) —— 轴是范围的唯一持有者；需要范围时由本类按需组装
     // （numericBoundsFromAxes()，用完即弃），不再持有 m_dataBounds 成员。
 
-    // ===== 轴绑定（构造时传入，只读）=====
-    QChartAxis* axisX() const { return m_axisX; }
-    QChartAxis* axisY() const { return m_axisY; }
+    // ===== 轴绑定（构造时传入，只读；QPointer 兜底轴先销毁）=====
+    QChartAxis* axisX() const { return m_axisX.data(); }
+    QChartAxis* axisY() const { return m_axisY.data(); }
     virtual bool validateAxes() const;
 
     // ===== Series 管理（非持有，与 axes/layers 同约定）=====
@@ -123,8 +124,8 @@ protected:
     /// 子类可覆写以让部分/全部脊不出标签（None）或按刻度出标签（Tickwise）。
     virtual QChartAxis::LabelMode gridSpineLabelMode() const { return QChartAxis::LabelMode::Single; }
 
-    QChartAxis *m_axisX = nullptr;
-    QChartAxis *m_axisY = nullptr;
+    QPointer<QChartAxis> m_axisX;   // 非持有（构造时绑定；轴先死则置空并降级）
+    QPointer<QChartAxis> m_axisY;
 
     // 4b：m_dataBounds 已删除（范围由 axisX/axisY 持有，需要时 numericBoundsFromAxes() 临时组装）
     QChartCamera m_camera;  // ★ 相机值成员（批次 A：相机归 layer；m_scene.camera=&m_camera 于构造注入）

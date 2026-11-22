@@ -20,23 +20,51 @@ QChartWidget::QChartWidget(QWidget* parent)
     m_projection = std::make_unique<QCartesianProjection>();
 }
 
-QChartWidget::~QChartWidget() = default;
+QChartWidget::~QChartWidget()
+{
+    // 析构期静默：先断开轴到本 widget 的所有连接，避免轴作为 QObject 子对象在
+    // ~QObject 里被删时回调到已析构的派生部分。
+    m_tearingDown = true;
+    for (QChartAxis* a : m_axes)
+        disconnect(a, nullptr, this, nullptr);
+    m_axes.clear();
+}
 
 // ===== 图层管理 =====
 
 void QChartWidget::addLayer(QChartAbstractLayer* layer)
 {
-    QChartAbstractWidget::addLayer(layer);
+    if (!layer || m_layer.data() == layer) return;
+
     // 便捷轴绑定只对二维层生效（三维层无 axisX/axisY 语义）
     QChartLayer* l2 = dynamic_cast<QChartLayer*>(layer);
-    if (!l2) return;
-    connect(l2, &QChartLayer::viewChanged, this, &QChartWidget::updateAxes);
-    // ★ 轴在 layer 构造时就已绑定（layer = 相机 + 两根轴 + 图元），这里只做一致性校验。
-    //   不一致说明调用方把轴传给了另一层 / 忘了传给 layer 构造 —— 让问题当场可见。
-    for (QChartAxis* a : m_axes) {
-        if (a != l2->axisX() && a != l2->axisY())
-            qWarning() << "QChartWidget::addLayer: 登记的轴不是该 layer 的轴（轴应在 QChartLayer 构造时传入）";
+    if (l2) {
+        QChartAxis* ax = l2->axisX();
+        QChartAxis* ay = l2->axisY();
+        if (!ax || !ay) {
+            qWarning() << "QChartWidget::addLayer: layer axes must be non-null; layer rejected";
+            return;
+        }
+        // attached 轴必须是本 widget 的子对象：所有权单一、直删不 double free
+        if (ax->parent() != this || ay->parent() != this) {
+            qWarning() << "QChartWidget::addLayer: layer axes must be children of this widget; layer rejected";
+            return;
+        }
+        if (m_axes.isEmpty()) {
+            // 未预登记：以 layer 的两根轴为唯一轴集合
+            registerAxis(ax);
+            registerAxis(ay);
+        } else if (m_axes.size() != 2 || !m_axes.contains(ax) || !m_axes.contains(ay)) {
+            // 已登记集合与 layer 不一致：拒绝（B 契约：单一轴集合，不自动合并）
+            qWarning() << "QChartWidget::addLayer: registered axes do not match the layer axes; layer rejected";
+            return;
+        }
     }
+
+    QChartAbstractWidget::addLayer(layer);
+    if (!l2) return;
+
+    connect(l2, &QChartLayer::viewChanged, this, &QChartWidget::updateAxes, Qt::UniqueConnection);
     // 数值侧同步一次（轴范围 → 相机窗口）
     if (m_projection) {
         const QRectF db = dataBounds();
@@ -47,20 +75,20 @@ void QChartWidget::addLayer(QChartAbstractLayer* layer)
 
 QChartLayer* QChartWidget::layer2D() const
 {
-    return dynamic_cast<QChartLayer*>(m_layer);
+    return dynamic_cast<QChartLayer*>(m_layer.data());
 }
 
 // ===== 轴管理 =====
 
-void QChartWidget::addAxis(QChartAxis* a)
+void QChartWidget::registerAxis(QChartAxis* a)
 {
     if (!a || m_axes.contains(a)) return;
     m_axes.append(a);
+    const QString title = a->title();   // destroyed 期间派生部分已析构，标题必须提前捕获
+
     // 4e：轴范围变化 = 数值侧驱动（首帧后同样生效——取代 4c 的一次性闩锁语义）
     connect(a, &QChartAxis::rangeChanged, this, &QChartWidget::onAxisRangeChanged, Qt::UniqueConnection);
     // 4g-fix（t58 F1）：轴样式类变化 → 同样必须重收集（网格脊/刻度/标签由轴刻度与样式生成）。
-    // 逐信号接线 + 内容指纹（下方 onBeforePaint 注入）双保险；addAxis 对同一轴只连一次（m_axes 去重）。
-    // （lambda 内联：QChartWidget.h 不在本任务 inScope，故不新增成员函数）
     auto markContentDirty = [this]() {
         if (QChartLayer* l = layer2D()) l->invalidateAxis();
         scheduleRepaint();
@@ -70,15 +98,41 @@ void QChartWidget::addAxis(QChartAxis* a)
     connect(a, &QChartAxis::styleChanged, this, [markContentDirty]() { markContentDirty(); });
     connect(a, &QChartAxis::visibleChanged, this, [markContentDirty]() { markContentDirty(); });
     // 轴占哪条边（对齐）与是否占位（可见性）变化 → 外边距变了 → 必须重算布局。
-    // 这是"轴信号没连好"的两处缺口：此前只做了重收集，没有把布局置脏。
     connect(a, &QChartAxis::alignmentChanged, this, [this]() {
         m_layoutDirty = true;
         scheduleRepaint();
     });
     connect(a, &QChartAxis::visibleChanged, this, [this]() { m_layoutDirty = true; });
+    // 误删兜底：QPointer 负责"能不能用"，这里负责撤派生状态（registry/布局/重绘）并告警。
+    connect(a, &QObject::destroyed, this, [this, a, title]() {
+        m_axes.removeAll(a);
+        m_layoutDirty = true;
+        if (m_tearingDown) return;
+        qWarning() << "QChartWidget: axis" << title
+                   << "destroyed while still registered/attached; rebuild the layer or keep it alive until teardown";
+        scheduleRepaint();
+    });
+}
+
+void QChartWidget::addAxis(QChartAxis* a)
+{
+    if (!a) return;
+    // attached 轴必须由本 widget 拥有（heap + parent=this）；栈轴/外部 parent 的轴拒绝。
+    if (a->parent() != this) {
+        qWarning() << "QChartWidget::addAxis: axis must be created with this widget as parent";
+        return;
+    }
     if (QChartLayer* l = layer2D()) {
-        // ★ 不再"往 layer 上绑轴"：轴在 QChartLayer 构造时就传入、运行期不可更换。
-        //   这里只做登记（参与外边距计算）+ 连接相机侧信号；层已存在时顺带同步一次窗口。
+        // attach 之后只接受 layer 已绑定的轴（单一轴集合；外来轴拒绝）
+        if (a != l->axisX() && a != l->axisY()) {
+            qWarning() << "QChartWidget::addAxis: axis is not bound to the current layer";
+            return;
+        }
+    }
+    if (m_axes.contains(a)) return;
+    registerAxis(a);
+    if (QChartLayer* l = layer2D()) {
+        // 层已存在时顺带同步一次窗口（轴范围 → 相机）
         if (m_projection) {
             const QRectF db = dataBounds();
             if (!db.isEmpty()) l->setViewRect(m_projection->computeViewRect(db));
@@ -100,7 +154,8 @@ void QChartWidget::removeAxis(QChartAxis* a)
             return;
         }
     }
-    disconnect(a, nullptr, this, nullptr);   // 4e：解除范围变化监听（轴非持有，防悬挂连接）
+    if (!m_axes.contains(a)) return;
+    disconnect(a, nullptr, this, nullptr);   // 解除信号 + destroyed 监听（轴非持有，防悬挂连接）
     m_axes.removeAll(a);
     m_layoutDirty = true;
     scheduleRepaint();

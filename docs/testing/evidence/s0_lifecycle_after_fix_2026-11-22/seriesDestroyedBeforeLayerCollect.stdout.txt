@@ -1,0 +1,48 @@
+A crash occurred in E:\Dujia\DuRunHan\Programs\cplusplus\QChartWidget\build-msvc\Test\unit\QChartUnitTests.exe.
+While testing seriesDestroyedBeforeLayerCollect
+Function time: 13ms Total time: 14ms
+
+Exception address: 0x00007FFA4A27525A
+Exception code   : 0xc0000005
+Nearby symbol    : QFileInfo::filePath
+
+Stack:
+#  1: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+#  2: UnhandledExceptionFilter() - 0x00007FFAEEF8F8D0
+#  3: strncpy() - 0x00007FFAF1CDC790
+#  4: _C_specific_handler() - 0x00007FFAF1C976A0
+#  5: _chkstk() - 0x00007FFAF1CDAAA0
+#  6: RtlWow64GetCurrentMachine() - 0x00007FFAF1C36340
+#  7: KiUserExceptionDispatcher() - 0x00007FFAF1CDA450
+#  8: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+#  9: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 10: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 11: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 12: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 13: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 14: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 15: QChartSeries::name() - 0x00007FF6D4120C50
+# 16: QChartLayer::collectSeriesPrimitives() - 0x00007FF6D41237B0
+# 17: TestWidgetLifecycle::seriesDestroyedBeforeLayerCollect() - 0x00007FF6D40D3230
+# 18: TestWidgetLifecycle::qt_static_metacall() - 0x00007FF6D40E4610
+# 19: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 20: QFileInfo::filePath() - 0x00007FFA4A23DEA6
+# 21: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 22: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 23: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 24: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 25: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 26: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 27: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 28: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 29: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 30: QTestLog::enterTestFunction() - 0x00007FFAA8B2610E
+# 31: `main'::`2'::<lambda_1>::operator()() - 0x00007FF6D40B2DF0
+# 32: main() - 0x00007FF6D40B2630
+# 33: invoke_main() - 0x00007FF6D41C8810
+# 34: __scrt_common_main_seh() - 0x00007FF6D41C85C0
+# 35: __scrt_common_main() - 0x00007FF6D41C85A0
+# 36: mainCRTStartup() - 0x00007FF6D41C88D0
+# 37: BaseThreadInitThunk() - 0x00007FFAF0D4DD90
+# 38: RtlUserThreadStart() - 0x00007FFAF1C39C40
+

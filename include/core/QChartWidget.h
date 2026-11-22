@@ -102,6 +102,8 @@ protected:
     const QChartAbstractProjection* projection() const override { return m_projection.get(); }
 
 private:
+    /// 注册一根轴：进 registry + 连范围/样式/布局信号 + destroyed 清理（addAxis 与 addLayer 采纳共用）
+    void registerAxis(QChartAxis* a);
     /// 轴范围变化 → 算 viewRect 交给 layer（m_cameraTriggered 期间忽略：那是本类写轴引起的）
     void onAxisRangeChanged(qreal min, qreal max);
     /// 接 layer 的 viewChanged：computeDataBounds(viewRect) → 写轴（m_cameraTriggered 防回环）
@@ -119,6 +121,7 @@ private:
     bool m_cameraTriggered = false;
     bool m_panning = false;                           // 4f：左键拖动中
     QPointF m_lastPixel;                              // 4f：上次鼠标位置（widget 坐标）
+    bool m_tearingDown = false;                       // 析构期：轴 destroyed 处理器不告警/不重绘
 };
 
 #endif // QCHARTWIDGET_H

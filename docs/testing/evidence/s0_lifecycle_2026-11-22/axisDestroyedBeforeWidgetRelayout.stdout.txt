@@ -1,0 +1,80 @@
+A crash occurred in E:\Dujia\DuRunHan\Programs\cplusplus\QChartWidget\build-msvc\Test\unit\QChartUnitTests.exe.
+While testing axisDestroyedBeforeWidgetRelayout
+Function time: 133ms Total time: 134ms
+
+Exception address: 0x00007FFA56C6C706
+Exception code   : 0xc0000005
+Nearby symbol    : QFileInfo::filePath
+
+Stack:
+#  1: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+#  2: UnhandledExceptionFilter() - 0x00007FFAEEF8F8D0
+#  3: strncpy() - 0x00007FFAF1CDC790
+#  4: _C_specific_handler() - 0x00007FFAF1C976A0
+#  5: _chkstk() - 0x00007FFAF1CDAAA0
+#  6: RtlWow64GetCurrentMachine() - 0x00007FFAF1C36340
+#  7: KiUserExceptionDispatcher() - 0x00007FFAF1CDA450
+#  8: QFileInfo::filePath() - 0x00007FFA5693DEA6
+#  9: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 10: QMetaObject::activate<void,double,double>() - 0x00007FF77A8FB9E0
+# 11: QChartAxis::rangeChanged() - 0x00007FF77A8F4290
+# 12: QChartAxis::setRange() - 0x00007FF77A8EB290
+# 13: QChartWidget::updateAxes() - 0x00007FF77A912120
+# 14: `QtPrivate::FunctorCall<std::integer_sequence<unsigned __int64,0>,QtPrivate::List<QRectF const &>,void,void (__cdecl QChartWidget::*)(QRectF const &)>::call'::`2'::<lambda_1>::operator()() - 0x00007FF77A916F10
+# 15: QtPrivate::FunctorCallBase::call_internal<void,`QtPrivate::FunctorCall<std::integer_sequence<unsigned __int64,0>,QtPrivate::List<QRectF const &>,void,void (__cdecl QChartWidget::*)(QRectF const &)>::call'::`2'::<lambda_1> >() - 0x00007FF77A914ED0
+# 16: QtPrivate::FunctorCall<std::integer_sequence<unsigned __int64,0>,QtPrivate::List<QRectF const &>,void,void (__cdecl QChartWidget::*)(QRectF const &)>::call() - 0x00007FF77A9178C0
+# 17: QtPrivate::FunctionPointer<void (__cdecl QChartWidget::*)(QRectF const &)>::call<QtPrivate::List<QRectF const &>,void>() - 0x00007FF77A914DE0
+# 18: QtPrivate::QCallableObject<void (__cdecl QChartWidget::*)(QRectF const &),QtPrivate::List<QRectF const &>,void>::impl() - 0x00007FF77A918880
+# 19: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 20: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 21: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 22: QMetaObject::activate<void,QRectF>() - 0x00007FF77A8FBC00
+# 23: QChartLayer::viewChanged() - 0x00007FF77A8F5930
+# 24: `QChartLayer::QChartLayer'::`2'::<lambda_1>::operator()() - 0x00007FF77A904670
+# 25: `QtPrivate::FunctorCall<std::integer_sequence<unsigned __int64>,QtPrivate::List<>,void,`QChartLayer::QChartLayer'::`2'::<lambda_1> >::call'::`2'::<lambda_1>::operator()() - 0x00007FF77A905810
+# 26: QtPrivate::FunctorCallBase::call_internal<void,`QtPrivate::FunctorCall<std::integer_sequence<unsigned __int64>,QtPrivate::List<>,void,`QChartLayer::QChartLayer'::`2'::<lambda_1> >::call'::`2'::<lambda_1> >() - 0x00007FF77A907600
+# 27: QtPrivate::FunctorCall<std::integer_sequence<unsigned __int64>,QtPrivate::List<>,void,`QChartLayer::QChartLayer'::`2'::<lambda_1> >::call() - 0x00007FF77A9057D0
+# 28: QtPrivate::FunctorCallable<`QChartLayer::QChartLayer'::`2'::<lambda_1> >::call<QtPrivate::List<>,void>() - 0x00007FF77A9074D0
+# 29: QtPrivate::QCallableObject<`QChartLayer::QChartLayer'::`2'::<lambda_1>,QtPrivate::List<>,void>::impl() - 0x00007FF77A9050F0
+# 30: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 31: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 32: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 33: QChartAbstractCamera::viewChanged() - 0x00007FF77A8F39B0
+# 34: QChartCamera::fitToPlotArea() - 0x00007FF77A91D890
+# 35: QChartLayer::fitToPlotArea() - 0x00007FF77A9024F0
+# 36: QChartWidget::onPlotAreaChanged() - 0x00007FF77A911A30
+# 37: QChartAbstractWidget::relayout() - 0x00007FF77A943790
+# 38: QChartAbstractWidget::paintEvent() - 0x00007FF77A944CE0
+# 39: QLineEdit::`default constructor closure'() - 0x00007FFA58522FA5
+# 40: QLineEdit::`default constructor closure'() - 0x00007FFA58522FA5
+# 41: QLineEdit::`default constructor closure'() - 0x00007FFA58522FA5
+# 42: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 43: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 44: QLineEdit::`default constructor closure'() - 0x00007FFA58522FA5
+# 45: QLineEdit::`default constructor closure'() - 0x00007FFA58522FA5
+# 46: QLineEdit::`default constructor closure'() - 0x00007FFA58522FA5
+# 47: QLineEdit::`default constructor closure'() - 0x00007FFA58522FA5
+# 48: qchart_test::grabWidget() - 0x00007FF77A9917E0
+# 49: TestWidgetLifecycle::axisDestroyedBeforeWidgetRelayout() - 0x00007FF77A8B2B70
+# 50: TestWidgetLifecycle::qt_static_metacall() - 0x00007FF77A8C4410
+# 51: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 52: QFileInfo::filePath() - 0x00007FFA5693DEA6
+# 53: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 54: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 55: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 56: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 57: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 58: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 59: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 60: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 61: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 62: QTestLog::enterTestFunction() - 0x00007FFAA49F610E
+# 63: `main'::`2'::<lambda_1>::operator()() - 0x00007FF77A892CA0
+# 64: main() - 0x00007FF77A8924E0
+# 65: invoke_main() - 0x00007FF77A9A64F0
+# 66: __scrt_common_main_seh() - 0x00007FF77A9A62A0
+# 67: __scrt_common_main() - 0x00007FF77A9A6280
+# 68: mainCRTStartup() - 0x00007FF77A9A65B0
+# 69: BaseThreadInitThunk() - 0x00007FFAF0D4DD90
+# 70: RtlUserThreadStart() - 0x00007FFAF1C39C40
+

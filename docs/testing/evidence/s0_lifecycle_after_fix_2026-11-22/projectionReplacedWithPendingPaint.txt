@@ -1,0 +1,18 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.1, Qt 6.11.1 (x86_64-little_endian-llp64 shared (dynamic) debug build; by MSVC 2022), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::projectionReplacedWithPendingPaint() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::projectionReplacedWithPendingPaint() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::projectionReplacedWithPendingPaint() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::projectionReplacedWithPendingPaint() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::projectionReplacedWithPendingPaint() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::projectionReplacedWithPendingPaint() chart.axis: setRange: -10 → 10
+QWARN  : TestWidgetLifecycle::projectionReplacedWithPendingPaint() QChartWidget::addAxis: axis must be created with this widget as parent
+QWARN  : TestWidgetLifecycle::projectionReplacedWithPendingPaint() QChartWidget::addAxis: axis must be created with this widget as parent
+QWARN  : TestWidgetLifecycle::projectionReplacedWithPendingPaint() QChartWidget::addLayer: layer axes must be children of this widget; layer rejected
+QDEBUG : TestWidgetLifecycle::projectionReplacedWithPendingPaint() chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QDEBUG : TestWidgetLifecycle::projectionReplacedWithPendingPaint() chart.dirty: [dirty] t=28ms widget: relayout -> plotArea 0,0 0x0 → 20,20 360x260
+PASS   : TestWidgetLifecycle::projectionReplacedWithPendingPaint()
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 93ms
+********* Finished testing of TestWidgetLifecycle *********

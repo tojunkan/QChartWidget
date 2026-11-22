@@ -17,7 +17,7 @@ QChartLayer::QChartLayer(QChartAxis* axisX, QChartAxis* axisY, QObject* parent)
     m_axisY = axisY;
     // 轴的一切属性变化（含 rangeChanged 这个"域变了"的信号）→ 轴段重建（脏表 axis 行）。
     // ★ rangeChanged 在这里是**脏表输入**，不是"相机域同步"——那条通路在 widget 侧。
-    for (QChartAxis* a : { m_axisX, m_axisY }) {
+    for (QChartAxis* a : { m_axisX.data(), m_axisY.data() }) {
         if (!a) continue;
         connect(a, &QChartAxis::rangeChanged, this, &QChartLayer::invalidateAxis);
         connect(a, &QChartAxis::visibleChanged, this, &QChartLayer::invalidateAxis);
@@ -25,6 +25,8 @@ QChartLayer::QChartLayer(QChartAxis* axisX, QChartAxis* axisY, QObject* parent)
         connect(a, &QChartAxis::tickCountChanged, this, &QChartLayer::invalidateAxis);
         connect(a, &QChartAxis::subTickCountChanged, this, &QChartLayer::invalidateAxis);
         connect(a, &QChartAxis::alignmentChanged, this, &QChartLayer::invalidateAxis);
+        // 轴先销毁 → 轴段置脏；QPointer 同时置空，下一次 collect 走空轴降级
+        connect(a, &QObject::destroyed, this, [this]() { invalidateAxis(); });
     }
     // 网格样式变化 → 轴段重建（网格脊属于轴段）
     connect(this, &QChartLayer::gridChanged, this, &QChartLayer::invalidateAxis);
@@ -145,7 +147,7 @@ void QChartLayer::setGridColor(const QColor& c) {
 void QChartLayer::borderAxisSizeHint(const QFont& font, qreal& left, qreal& top,
                                      qreal& right, qreal& bottom) const
 {
-    const QChartAxis* axes[2] = { m_axisX, m_axisY };
+    const QChartAxis* axes[2] = { m_axisX.data(), m_axisY.data() };
     for (const QChartAxis* a : axes) {
         if (!a) continue;
         // 隐藏轴不占外边距（历史缺口：原本没判可见性，隐藏轴仍然挤占绘图区）
@@ -220,7 +222,7 @@ void QChartLayer::collectSeriesPrimitives() {
         QCHART_DIRTY_MSG(QStringLiteral("  series<'%1'> 被重新收集").arg(s->name()));
         QChartSegment seg;
         seg.owner = s;
-        s->collectPrimitives(seg, m_axisX, m_axisY);
+        s->collectPrimitives(seg, m_axisX.data(), m_axisY.data());
         if (seg.prims.isEmpty()) {          // 空段丢弃（不产生"零图元段"）
             if (idx >= 0) m_scene.seriesSegments.removeAt(idx);
             continue;
@@ -293,7 +295,7 @@ void QChartLayer::drawGrid(QChartScene& scene) {
 
     for (int i = 0; i < ticksY.size(); ++i) {
         const qreal tickVal = ticksY[i];
-        addSpine(m_axisX, 0, xMin, xMax,
+        addSpine(m_axisX.data(), 0, xMin, xMax,
                  tickVal, tickVal, labelsY.value(i), scene);
     }
 
@@ -303,7 +305,7 @@ void QChartLayer::drawGrid(QChartScene& scene) {
 
     for (int i = 0; i < ticksX.size(); ++i) {
         const qreal tickVal = ticksX[i];
-        addSpine(m_axisY, 1, yMin, yMax,
+        addSpine(m_axisY.data(), 1, yMin, yMax,
                  tickVal, tickVal, labelsX.value(i), scene);
     }
 }
