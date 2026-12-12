@@ -1,0 +1,55 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: setRange: 500 → 600
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QWARN  : TestWidgetLifecycle::reattachUsesAxisRange() QFontDatabase: Cannot find font directory E:/Qt/6.11.0/mingw_64/lib/fonts.
+Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.github.io/ for example) or switch to fontconfig.
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=4ms widget: relayout -> plotArea 0,0 0x0 → 68,20 312x240
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=4ms layer: collect BEGIN axis=1 series=0 list=0
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ 500 , 600 ] step= 20  count= 6
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ 500 , 600 ] step= 20  count= 6
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ 500 , 600 ] step= 20  count= 6
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ 500 , 600 ] step= 20  count= 6
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ 500 , 600 ] step= 20  count= 6
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ 500 , 600 ] step= 20  count= 6
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=5ms   collectAxis: rebuilt=11 段
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=5ms layer: collect END axisSegs=11 seriesSegs=0 prims=11 (第 1 次)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=5ms   transform: 重算 11 段 / 跳过 0 段（valid）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=5ms renderer: cull 全量 -> visible=11/11
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: drawAtEdge: axis line QPointF(68,260) → QPointF(380,260)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ 500 , 600 ] step= 20  count= 6
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,260)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=7ms   transform: 重算 0 段 / 跳过 11 段（valid）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=7ms renderer: cull 全量 -> visible=11/11
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: drawAtEdge: axis line QPointF(68,260) → QPointF(380,260)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ 500 , 600 ] step= 20  count= 6
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,260)
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=8ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=8ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=8ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::reattachUsesAxisRange() chart.dirty: [dirty] t=8ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestWidgetLifecycle::reattachUsesAxisRange()
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 12ms
+********* Finished testing of TestWidgetLifecycle *********

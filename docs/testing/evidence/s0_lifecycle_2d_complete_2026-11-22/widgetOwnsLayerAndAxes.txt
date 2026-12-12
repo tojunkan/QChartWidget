@@ -1,0 +1,53 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.1, Qt 6.11.1 (x86_64-little_endian-llp64 shared (dynamic) debug build; by MSVC 2022), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=128ms widget: relayout -> plotArea 0,0 0x0 → 68,20 312x237
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.camera: fitViewRectToPlotArea: viewRect QRectF(-10,-10 20x20) plotArea QRectF(68,20 312x237) newW 22.9474 newH 17.4312 fitMode 3 strategy 0 scale 1
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: setRange: -11.4737 → 11.4737
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=129ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=129ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=130ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: setRange: -8.71559 → 8.71559
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=130ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=130ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=130ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=130ms layer: collect BEGIN axis=1 series=0 list=0
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -8.71559 , 8.71559 ] step= 3  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -11.4737 , 11.4737 ] step= 5  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -11.4737 , 11.4737 ] step= 5  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -11.4737 , 11.4737 ] step= 5  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -11.4737 , 11.4737 ] step= 5  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -11.4737 , 11.4737 ] step= 5  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -11.4737 , 11.4737 ] step= 5  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -8.71559 , 8.71559 ] step= 3  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -8.71559 , 8.71559 ] step= 3  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -8.71559 , 8.71559 ] step= 3  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -8.71559 , 8.71559 ] step= 3  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -8.71559 , 8.71559 ] step= 3  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=134ms   collectAxis: rebuilt=10 段
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=134ms layer: collect END axisSegs=10 seriesSegs=0 prims=10 (第 1 次)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=134ms   transform: 重算 10 段 / 跳过 0 段（valid）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=134ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: drawAtEdge: axis line QPointF(68,257) → QPointF(380,257)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -11.4737 , 11.4737 ] step= 5  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,257)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -8.71559 , 8.71559 ] step= 3  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=234ms   transform: 重算 0 段 / 跳过 10 段（valid）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=234ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: drawAtEdge: axis line QPointF(68,257) → QPointF(380,257)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -11.4737 , 11.4737 ] step= 5  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,257)
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.axis.value: tickValues: [ -8.71559 , 8.71559 ] step= 3  count= 5
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=257ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::widgetOwnsLayerAndAxes() chart.dirty: [dirty] t=258ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestWidgetLifecycle::widgetOwnsLayerAndAxes()
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 369ms
+********* Finished testing of TestWidgetLifecycle *********

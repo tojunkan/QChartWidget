@@ -1,0 +1,21 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.1, Qt 6.11.1 (x86_64-little_endian-llp64 shared (dynamic) debug build; by MSVC 2022), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis: setRange: -2 → 2
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.axis: setRange: -2 → 2
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::layerBoundToForeignAxes() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestWidgetLifecycle::layerBoundToForeignAxes()
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 6ms
+********* Finished testing of TestWidgetLifecycle *********

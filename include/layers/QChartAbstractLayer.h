@@ -12,6 +12,7 @@
 //   · 每个系列一行：谁的 data/visible/color 变了就标谁 → 只重建那一段。
 // 后果落在 QChartSegment::cartValid 上（重建即失效），renderer 据此只重算该段的 cart。
 // 不变量：**脏表非空 ⇒ 必须有一帧 paint 在排队**（置脏后立刻调 scheduleRepaint）。
+// 组级行：series 成员/顺序变了（增删/清空）→ m_seriesListDirty，下次 collect 按 m_series 归并。
 #ifndef QCHARTABSTRACTLAYER_H
 #define QCHARTABSTRACTLAYER_H
 
@@ -68,18 +69,20 @@ public:
     /// 脏表的唯一消费点：脏则按行重建，净则跳过（返回 false）。
     bool ensureSceneCollected()
     {
-        if (!m_axisDirty && m_dirtySeries.isEmpty())
+        if (!m_axisDirty && m_dirtySeries.isEmpty() && !m_seriesListDirty)
             return false;
 
-        QCHART_DIRTY_MSG(QStringLiteral("layer: collect BEGIN axis=%1 series=%2")
-                             .arg(m_axisDirty ? 1 : 0).arg(m_dirtySeries.size()));
+        QCHART_DIRTY_MSG(QStringLiteral("layer: collect BEGIN axis=%1 series=%2 list=%3")
+                             .arg(m_axisDirty ? 1 : 0).arg(m_dirtySeries.size())
+                             .arg(m_seriesListDirty ? 1 : 0));
         if (m_axisDirty)
             collectAxisPrimitives();
-        if (!m_dirtySeries.isEmpty())
+        if (!m_dirtySeries.isEmpty() || m_seriesListDirty)
             collectSeriesPrimitives();
 
         m_axisDirty = false;
         m_dirtySeries.clear();
+        m_seriesListDirty = false;
         ++m_collectCount;
 
         int prims = 0;
@@ -111,6 +114,7 @@ protected:
     QChartScene m_scene;                 // 层场景快照（二维/三维共用）
     bool m_axisDirty = true;             // 脏表的 axis 行（首帧为脏）
     QSet<QChartSeries*> m_dirtySeries;   // 脏表的系列行（非拥有指针）
+    bool m_seriesListDirty = false;      // 组级行：series 成员/顺序变了（增删/清空），collect 整组归并
     int m_collectCount = 0;              // 诊断：重收集次数
 };
 

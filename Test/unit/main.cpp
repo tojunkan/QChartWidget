@@ -1,4 +1,4 @@
-// Test/unit/main.cpp —— S0 测试入口
+// Test/unit/main.cpp —— 单元测试入口
 // 支持 -test <ClassName> 只跑指定测试类（QTest 本身不支持类选择，这里先剥离该参数）。
 // 注：QtTest 的 QSKIP 类之后的 qExec 类可能零执行；GL 类必须排最后。
 #include <QtTest>
@@ -13,7 +13,9 @@
 #include "test_test_support_events_observation.h"
 #include "test_test_support_fixtures_data_probe.h"
 #include "test_widget_smoke.h"
-#include "test_widget_lifecycle.h"
+#include "lifecycle/test_widget_lifecycle.h"
+#include "lifecycle/test_object_teardown.h"
+#include "lifecycle/test_gl_host_lifecycle.h"
 #include "test_test_support_gl.h"
 
 int main(int argc, char* argv[])
@@ -57,6 +59,8 @@ int main(int argc, char* argv[])
     run(new TestSupportFixturesDataProbe, "TestSupportFixturesDataProbe");
     run(new TestWidgetSmoke, "TestWidgetSmoke");
     run(new TestWidgetLifecycle, "TestWidgetLifecycle");
+    run(new TestObjectTeardown, "TestObjectTeardown");
+    run(new TestGlHostLifecycle, "TestGlHostLifecycle");
     run(new TestSupportGL, "TestSupportGL");
 
     if (!selected.isEmpty() && !ranSelected) {

@@ -39,7 +39,15 @@ QChartLayer::QChartLayer(QChartAxis* axisX, QChartAxis* axisY, QObject* parent)
         if (!m_rangeTriggered) emit viewChanged(m_camera.viewRect());
     });
 }
-QChartLayer::~QChartLayer() = default;
+QChartLayer::~QChartLayer()
+{
+    // 析构期断开所有 series 连接：避免 QObject 子对象在 ~QObject 里被删时
+    // 回调到已析构的派生部分。脏表 ⊆ 列表，清空即可，不再单独遍历。
+    for (QChartSeries* s : m_series)
+        disconnect(s, nullptr, this, nullptr);
+    m_series.clear();
+    m_dirtySeries.clear();
+}
 
 // ===== 相机窗口（widget 算好 viewRect 后直接给；本类不做 projection 换算）=====
 void QChartLayer::setViewRect(const QRectF& viewRect)
@@ -169,33 +177,57 @@ void QChartLayer::borderAxisSizeHint(const QFont& font, qreal& left, qreal& top,
 void QChartLayer::addSeries(QChartSeries* s) {
     if (!s || m_series.contains(s)) return;
     m_series.append(s);
+    const QString name = s->name();   // destroyed 期间派生部分已析构，名称必须提前捕获
     // 系列信号 → 脏表对应行（只有这一行，不再全量置脏）
     connect(s, &QChartSeries::dataChanged, this, [this, s]() { invalidateSeries(s); });
     connect(s, &QChartSeries::visibleChanged, this, [this, s]() { invalidateSeries(s); });
     connect(s, &QChartSeries::colorChanged, this, [this, s]() { invalidateSeries(s); });
-    invalidateSeries(s);   // 新增 = 该段需要建
+    // 误删兜底：直接 delete 不崩；下次 collect 按 m_series 归并时剪掉它的段。
+    connect(s, &QObject::destroyed, this, [this, s, name]() {
+        const bool wasAttached = m_series.contains(s);
+        removeSeries(s);
+        if (wasAttached)
+            qWarning() << "QChartLayer: series" << name
+                       << "destroyed while attached; removed from layer";
+    });
+    m_seriesListDirty = true;   // 组级行：成员变了，归并顺序也要更新
+    invalidateSeries(s);        // 新增 = 该段需要建
 }
 
 void QChartLayer::removeSeries(QChartSeries* s) {
-    if (!s || !m_series.removeOne(s)) return;
+    if (!s) return;
     disconnect(s, nullptr, this, nullptr);
-    m_dirtySeries.remove(s);
-    // 段直接移除（归并规则：不在 m_series 里的段一律丢弃）
-    for (int i = m_scene.seriesSegments.size() - 1; i >= 0; --i)
-        if (m_scene.seriesSegments[i].owner == s) m_scene.seriesSegments.removeAt(i);
+    const bool wasListed = m_series.removeOne(s);
+    const bool wasDirty = m_dirtySeries.remove(s);
+    if (!wasListed && !wasDirty) return;
+    // 不即时撤段：置组级脏，下一次 collect 按 m_series 归并时剪掉
+    m_seriesListDirty = true;
     if (scheduleRepaint) scheduleRepaint();
 }
 
 void QChartLayer::clearSeries() {
+    const bool had = !m_series.isEmpty() || !m_dirtySeries.isEmpty();
     for (QChartSeries* s : m_series)
+        disconnect(s, nullptr, this, nullptr);
+    for (QChartSeries* s : m_dirtySeries)
         disconnect(s, nullptr, this, nullptr);
     m_series.clear();
     m_dirtySeries.clear();
-    m_scene.seriesSegments.clear();
+    if (!had) return;
+    m_seriesListDirty = true;   // 不即时撤段，交给下一次 collect 归并
     if (scheduleRepaint) scheduleRepaint();
 }
 
 void QChartLayer::collectAxisPrimitives() {
+    if (!axesValid()) {
+        // 坐标帧缺失：整层空白（不收集、不渲染内容）
+        m_scene.axisSegments.clear();
+        m_scene.seriesSegments.clear();
+        m_dirtySeries.clear();
+        m_seriesListDirty = false;
+        QCHART_DIRTY_MSG(QStringLiteral("  collectAxis: axes invalid -> blank"));
+        return;
+    }
     // 只清轴段：系列段不在本次重建范围内（脏表只标了 axis 行）
     m_scene.axisSegments.clear();
     drawGrid(m_scene);
@@ -203,6 +235,15 @@ void QChartLayer::collectAxisPrimitives() {
 }
 
 void QChartLayer::collectSeriesPrimitives() {
+    if (!axesValid()) {
+        // 坐标帧缺失：整层空白
+        m_scene.axisSegments.clear();
+        m_scene.seriesSegments.clear();
+        m_dirtySeries.clear();
+        m_seriesListDirty = false;
+        QCHART_DIRTY_MSG(QStringLiteral("  collectSeries: axes invalid -> blank"));
+        return;
+    }
     int rebuilt = 0;
     // 1) 只重建脏系列对应的段（未脏的段一个字节不动）
     for (QChartSeries* s : m_series) {

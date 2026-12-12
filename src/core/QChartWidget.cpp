@@ -393,7 +393,8 @@ void QChartWidget::onPlotAreaChanged(const QRectF& newPlotArea)
 
 void QChartWidget::drawExternalContent(QPainter& painter)
 {
-    if (!m_layer || m_plotArea.width() <= 0.0) return;
+    QChartLayer* layer = layer2D();
+    if (!layer || !layer->axesValid() || m_plotArea.width() <= 0.0) return;
 
     DrawContext ctx;
     ctx.plotArea = m_plotArea;
@@ -402,7 +403,7 @@ void QChartWidget::drawExternalContent(QPainter& painter)
     ctx.projection = m_projection.get();
 
     painter.save();
-    if (QChartLayer* layer = layer2D()) {   // 边框轴 drawAtEdge 属二维专属路径
+    {
         const QChartAxis* axes[2] = { layer->axisX(), layer->axisY() };
         for (const QChartAxis* a : axes) {
             if (!a) continue;

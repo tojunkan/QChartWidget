@@ -1,0 +1,15 @@
+HEAD 7db5e95935a1706a297f7bb78c155d6df0f10458
+Executable build-mingw B7A613188A70A33F5F904149A50E44C5AD9B6A283853A2E605B33F4559E2B538
+Command: Test/unit/run_s1.ps1 -Build build-mingw -Batch s1_lifecycle_20261212_mingw_r2
+Arguments: -platform PLATFORM -test CLASS SLOT[:TAG] -nocrashhandler -o FILE,txt
+Working tree:
+ M Test/unit/CMakeLists.txt
+ M Test/unit/main.cpp
+ D Test/unit/tests/test_widget_lifecycle.cpp
+ D Test/unit/tests/test_widget_lifecycle.h
+ M include/layers/2d/QChartLayer.h
+ M include/layers/QChartAbstractLayer.h
+ M src/core/QChartWidget.cpp
+ M src/layers/2d/QChartLayer.cpp
+?? Test/unit/run_s1.ps1
+?? Test/unit/tests/lifecycle/

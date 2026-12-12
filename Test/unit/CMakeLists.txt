@@ -1,4 +1,4 @@
-# Test/unit —— S0：support 自测 + 竖线冒烟
+# Test/unit —— S0 support 自测、冒烟及 S1 生命周期
 # 旧测试文件保留在磁盘，但暂不登记；随 S1+ 逐片重写后再加回。
 find_package(Qt6 6.2 REQUIRED COMPONENTS Test)
 
@@ -8,7 +8,9 @@ set(QCHART_UNIT_HEADERS
     tests/test_test_support_events_observation.h
     tests/test_test_support_fixtures_data_probe.h
     tests/test_widget_smoke.h
-    tests/test_widget_lifecycle.h
+    tests/lifecycle/test_widget_lifecycle.h
+    tests/lifecycle/test_object_teardown.h
+    tests/lifecycle/test_gl_host_lifecycle.h
     tests/test_test_support_gl.h
 )
 
@@ -19,7 +21,9 @@ set(QCHART_UNIT_SOURCES
     tests/test_test_support_events_observation.cpp
     tests/test_test_support_fixtures_data_probe.cpp
     tests/test_widget_smoke.cpp
-    tests/test_widget_lifecycle.cpp
+    tests/lifecycle/test_widget_lifecycle.cpp
+    tests/lifecycle/test_object_teardown.cpp
+    tests/lifecycle/test_gl_host_lifecycle.cpp
     tests/test_test_support_gl.cpp
 )
 

@@ -1,0 +1,67 @@
+A crash occurred in E:\Dujia\DuRunHan\Programs\cplusplus\QChartWidget\build-msvc\Test\unit\QChartUnitTests.exe.
+While testing widget3DLayerDestroyedBeforeWidget
+Function time: 114ms Total time: 115ms
+
+Exception address: 0x00007FF683E8E6AD
+Exception code   : 0xc0000005
+Nearby symbol    : QHash<QChartSeries *,QHashDummyValue>::size
+
+Stack:
+#  1: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+#  2: UnhandledExceptionFilter() - 0x00007FFA3BAEF8D0
+#  3: strncpy() - 0x00007FFA3E2BC790
+#  4: _C_specific_handler() - 0x00007FFA3E2776A0
+#  5: _chkstk() - 0x00007FFA3E2BAAA0
+#  6: RtlWow64GetCurrentMachine() - 0x00007FFA3E216340
+#  7: KiUserExceptionDispatcher() - 0x00007FFA3E2BA450
+#  8: QHash<QChartSeries *,QHashDummyValue>::size() - 0x00007FF683E8E690
+#  9: QSet<QChartSeries *>::size() - 0x00007FF683E8E6E0
+# 10: QChartAbstractLayer::ensureSceneCollected() - 0x00007FF683E8D000
+# 11: QChartWidget3D::renderLayers() - 0x00007FF683E90580
+# 12: QChartAbstractWidget::paintEvent() - 0x00007FF683E89AF0
+# 13: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 14: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 15: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 16: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 17: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 18: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 19: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 20: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 21: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 22: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 23: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 24: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 25: QLineEdit::`default constructor closure'() - 0x00007FF9A0982FA5
+# 26: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 27: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 28: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 29: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 30: QTextCharFormat::setFontLetterSpacingType() - 0x00007FF99E4C2E86
+# 31: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 32: QTextCharFormat::setFontLetterSpacingType() - 0x00007FF99E4C2E86
+# 33: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 34: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 35: qchart_test::processEvents() - 0x00007FF683ED6D70
+# 36: TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() - 0x00007FF683DF54A0
+# 37: TestWidgetLifecycle::qt_static_metacall() - 0x00007FF683E050D0
+# 38: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 39: QFileInfo::filePath() - 0x00007FF99CD6DEA6
+# 40: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 41: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 42: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 43: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 44: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 45: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 46: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 47: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 48: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 49: QTestLog::enterTestFunction() - 0x00007FF9F4CB610E
+# 50: `main'::`2'::<lambda_1>::operator()() - 0x00007FF683DD2EC0
+# 51: main() - 0x00007FF683DD2700
+# 52: invoke_main() - 0x00007FF683EEB420
+# 53: __scrt_common_main_seh() - 0x00007FF683EEB1D0
+# 54: __scrt_common_main() - 0x00007FF683EEB1B0
+# 55: mainCRTStartup() - 0x00007FF683EEB4E0
+# 56: BaseThreadInitThunk() - 0x00007FFA3D4DDD90
+# 57: RtlUserThreadStart() - 0x00007FFA3E219C40
+

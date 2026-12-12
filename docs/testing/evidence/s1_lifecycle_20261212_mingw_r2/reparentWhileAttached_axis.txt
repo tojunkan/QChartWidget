@@ -1,0 +1,44 @@
+********* Start testing of TestObjectTeardown *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestObjectTeardown::initTestCase()
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=218ms widget: relayout -> plotArea 0,0 0x0 → 68,20 312x238
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=218ms layer: collect BEGIN axis=1 series=0 list=0
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=219ms   collectAxis: rebuilt=10 段
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=219ms layer: collect END axisSegs=10 seriesSegs=0 prims=10 (第 1 次)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=219ms   transform: 重算 10 段 / 跳过 0 段（valid）
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=219ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=225ms   transform: 重算 0 段 / 跳过 10 段（valid）
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=225ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+FAIL!  : TestObjectTeardown::reparentWhileAttached(axis) '!c.widget.layer() && c.widget.axes().isEmpty()' returned FALSE. ()
+E:/Dujia/DuRunHan/Programs/cplusplus/QChartWidget/Test/unit/tests/lifecycle/test_object_teardown.cpp(307) : failure location
+QDEBUG : TestObjectTeardown::reparentWhileAttached(axis) chart.dirty: [dirty] t=226ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestObjectTeardown::cleanupTestCase()
+Totals: 2 passed, 1 failed, 0 skipped, 0 blacklisted, 243ms
+********* Finished testing of TestObjectTeardown *********

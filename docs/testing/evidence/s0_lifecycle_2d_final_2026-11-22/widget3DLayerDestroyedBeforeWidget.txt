@@ -1,0 +1,22 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.1, Qt 6.11.1 (x86_64-little_endian-llp64 shared (dynamic) debug build; by MSVC 2022), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis: setRange: 0 → 10
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis: setRange: 0 → 10
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis: setRange: 0 → 10
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.dirty: [dirty] t=22ms widget: relayout -> plotArea 0,0 0x0 → 20,20 360x260
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.dirty: [dirty] t=22ms layer: collect BEGIN axis=1 series=0 list=0
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.dirty: [dirty] t=23ms   collectAxis: rebuilt=1 段
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.dirty: [dirty] t=23ms layer: collect END axisSegs=1 seriesSegs=0 prims=43 (第 1 次)
+QDEBUG : TestWidgetLifecycle::widget3DLayerDestroyedBeforeWidget() chart.dirty: [dirty] t=29ms layer: collect BEGIN axis=0 series=0 list=0

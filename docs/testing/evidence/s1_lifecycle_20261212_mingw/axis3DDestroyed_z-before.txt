@@ -1,0 +1,17 @@
+********* Start testing of TestObjectTeardown *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestObjectTeardown::initTestCase()
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis: setRange: 0 → 10
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis: setRange: 0 → 10
+QDEBUG : TestObjectTeardown::axis3DDestroyed(z-before) chart.axis: setRange: 0 → 10
+FAIL!  : TestObjectTeardown::axis3DDestroyed(z-before) '!selected()' returned FALSE. ()
+E:/Dujia/DuRunHan/Programs/cplusplus/QChartWidget/Test/unit/tests/lifecycle/test_object_teardown.cpp(251) : failure location
+PASS   : TestObjectTeardown::cleanupTestCase()
+Totals: 2 passed, 1 failed, 0 skipped, 0 blacklisted, 2ms
+********* Finished testing of TestObjectTeardown *********

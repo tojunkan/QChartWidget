@@ -1,0 +1,36 @@
+********* Start testing of TestObjectTeardown *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestObjectTeardown::initTestCase()
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms layer: collect BEGIN axis=1 series=1 list=1
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms   collectAxis: rebuilt=10 段
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms   series<'point'> 被重新收集
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms   collectSeries: rebuilt=1 / 1 段
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms layer: collect END axisSegs=10 seriesSegs=1 prims=11 (第 1 次)
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms layer: collect BEGIN axis=0 series=0 list=1
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms   collectSeries: rebuilt=0 / 0 段
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms layer: collect END axisSegs=10 seriesSegs=0 prims=10 (第 2 次)
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestObjectTeardown::seriesMembership(external) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestObjectTeardown::seriesMembership(external)
+PASS   : TestObjectTeardown::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 4ms
+********* Finished testing of TestObjectTeardown *********

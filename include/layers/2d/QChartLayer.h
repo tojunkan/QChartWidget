@@ -51,6 +51,8 @@ public:
     // ===== 轴绑定（构造时传入，只读；QPointer 兜底轴先销毁）=====
     QChartAxis* axisX() const { return m_axisX.data(); }
     QChartAxis* axisY() const { return m_axisY.data(); }
+    /// 坐标帧是否完整：两根轴都还在。false 时整层空白（不收集、不渲染内容）。
+    bool axesValid() const { return !m_axisX.isNull() && !m_axisY.isNull(); }
     virtual bool validateAxes() const;
 
     // ===== Series 管理（非持有，与 axes/layers 同约定）=====

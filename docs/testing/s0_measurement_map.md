@@ -1,4 +1,6 @@
-# S0 测量对象地图（测试到底在量什么）
+# S0 测量对象地图（含早期规划记录）
+
+> 当前分工见[测试总纲第 8 节](test_architecture.md)。S0 负责测试基础和夹具，S1 负责[生命周期实施计划](S1_widget_lifecycle.md)。下文早期批次中的阶段编号沿用当时的口径，不作为排期。
 
 > 定位：S0 阶段**测量对象**的地图，不是测试计划，也不是断言清单。
 > 用途：新增用例前先在这里登记；写断言前先确认「测量对象 / 空间 / 区域 / 阈值」四件事。
@@ -343,8 +345,8 @@ renderer 会按 400×400 投影/裁剪，图像只显示左上角一块，且测
 | P2 | 结构化日志 | ⬜ | 只有零散 `[dirty]`/`[BATCH]` |
 | P3 | 静默失败观测 | 🟡 | S0 只允许加 qCDebug/qCWarning；不新增公共诊断结构 |
 | P4 | 逐帧 O(N) 日志 | 🟡 | `QChartRenderer::render` 无条件统计 visible/total |
-| T0 | `TestWidgetLifecycle` | ⬜ | **S0 首优先**：2D 构造/持有/注册/销毁/挂起事件矩阵 |
-| T0b | `TestWidget3DLifecycle` | ⬜ | **S0 首优先**：3D 同构生命周期矩阵（不留 S7） |
+| T0 | `TestWidgetLifecycle` | 部分 | 二维与三维共用，详见 §12 |
+| T0b | 并入 T0 | 部分 | W12–W14，三维缺轴待补 |
 | T1 | `TestWidgetSmoke` | 🟡 | 只判“widget 能跑/有绘制调用”，不判图像正确 |
 | T2 | `TestPipelineSmoke` | 后置 | 竖线/绘制链路验证移出 S0，归 S1–S7 |
 | T3 | `TestDebugObservability` | ⬜ | 验证 QChartDebug 分类/帧日志/静默失败可见 |
@@ -430,8 +432,8 @@ renderer 会按 400×400 投影/裁剪，图像只显示左上角一块，且测
 
 | 任务 | 文件 | 验收 |
 |---|---|---|
-| P3-1 `TestWidgetLifecycle`（2D） | 新增 `test_widget_lifecycle.*` | **首优先**：widget/layer/axes/series/projection/renderer 的构造×持有×注册×销毁×挂起事件矩阵；无 UAF、悬垂、双重释放、泄漏；可选 ASAN/Application Verifier |
-| P3-2 `TestWidget3DLifecycle`（3D） | 新增 `test_widget3d_lifecycle.*` | 3D widget/layer/axes/series/projection/renderer/GL host 的同构生命周期矩阵；**3D 生命周期在 S0，不留 S7** |
+| P3-1 `TestWidgetLifecycle` | `tests/lifecycle/` | 二维与三维共用，按 §12 的 W 编号推进 |
+| P3-2 三维 | 复用 P3-1 | 补齐三轴独立销毁与换层 |
 | P3-3 `TestWidgetSmoke`（最小化） | `Test/unit/tests/test_widget_smoke.cpp` | 构造/show/paint/grab/resize/析构不崩；plotArea 非空；有绘制调用；**不判**墨/映射/文字/顺序 |
 | P3-4 `TestDebugObservability` | 新增 `test_debug_observability.*` | 默认 qCDebug 关闭；开启后能看到 frame/collect/transform 行；静默 return 有可见日志 |
 | P3-5 失败产物验证 | 测试基类/scope | 故意让 P3-1 的销毁顺序断言红一次，确认 `frame.png`/`env.txt`/日志落盘；恢复 |
@@ -512,7 +514,7 @@ renderer 会按 400×400 投影/裁剪，图像只显示左上角一块，且测
 | 用例 | 测量对象 | 空间 | 区域/输入 | 数据 | 阈值 | 证明 | 不证明 | 夹具前提 | 失败产物 |
 |---|---|---|---|---|---|---|---|---|---|
 | `TestWidgetLifecycle::*` | QObject 拓扑（widget/layer/axis/series/projection/renderer） | 不涉及像素 | 2D 构造×持有×注册×销毁×挂起事件矩阵（见 §12） | 对象存活、QPointer、信号连接数、ASAN 报告、paint 后是否访问已销毁对象 | 无 UAF/悬垂/双重释放/泄漏 | 2D 类生命周期契约 | 不证明任何渲染 | 栈/堆/父子/unique_ptr | ASAN/日志/销毁顺序记录 |
-| `TestWidget3DLifecycle::*` | QObject 拓扑（3D widget/layer/axes/series/projection/renderer/GL host） | 不涉及像素 | 3D 同构矩阵（见 §12） | 同 2D，另含 GL host/上下文/程序池 | 无 UAF/悬垂/双重释放/泄漏 | 3D 类生命周期契约 | 不证明 3D 绘制 | 栈/堆/父子/unique_ptr | ASAN/GL 环境/日志 |
+| `TestWidgetLifecycle::*` | QObject 拓扑（3D widget/layer/axes/series/projection/renderer/GL host） | 不涉及像素 | 3D 同构矩阵（见 §12） | 同 2D，另含 GL host/上下文/程序池 | 无 UAF/悬垂/双重释放/泄漏 | 3D 类生命周期契约 | 不证明 3D 绘制 | 栈/堆/父子/unique_ptr | ASAN/GL 环境/日志 |
 | `TestWidgetSmoke::cpuContainerRenders`（最小化） | O3 图表客户区 | logical | plotArea、控件客户区 | `collectCount`/paint 次数、不崩 | `>=1` | widget 能构造/paint/grab/析构 | 不证明图像/映射/文字/顺序 | 400×300，双轴 Bottom/Left，CPU 后端 | `frame.png`、`env.txt` |
 | `TestDebugObservability::*` | 日志流 | 不涉及像素 | frame/collect/transform 事件 | 日志行是否存在、字段是否完整 | 精确匹配关键字/计数 | 观测链可用、静默失败可见 | 不证明渲染正确 | 简单场景 + `LogCapture` | `frame.log` |
 | 失败产物验证 | 测试 harness | 不涉及像素 | 故意失败的断言 | 产物文件存在、路径可读 | 存在性 | 红时能拿到现场 | 不证明产品 | 任意用例 | 强制失败一次 |
@@ -528,12 +530,12 @@ renderer 会按 400×400 投影/裁剪，图像只显示左上角一块，且测
 | M1 | 栈上 layer 先于 widget 销毁 | `TestWidgetLifecycle` 红（UAF/ASAN） | layer 生命周期 |
 | M2 | axis 先于 layer 销毁，随后 collect | `TestWidgetLifecycle` 红 | axis 生命周期 |
 | M3 | series 先于 layer 销毁，随后 collect | `TestWidgetLifecycle` 红 | series 生命周期 |
-| M4 | widget 先于 layer 销毁，layer 随后置脏 | `TestWidgetLifecycle` 红（若 scheduleRepaint 未解绑） | 反向生命周期 |
+| M4 | 接受无 parent 候选层 | W8 红 | 严格归属 |
 | M5 | 在 `[FRAME]`/`[dirty]` 删一个字段 | `TestDebugObservability` 红 | 日志 schema |
 | M6 | 让一个 GL 用例 QSKIP | GL job 门禁红 | SKIP 门禁 |
 | M7 | 故意 qWarning | `failOnWarning` 类红；预期警告用 ignoreMessage 绿 | 警告门禁 |
 | M8 | 让一个断言失败 | 产物落盘 | 失败现场 |
-| M9 | 3D layer/axis 先于 3D widget 销毁，随后 paint | `TestWidget3DLifecycle` 红 | 3D 生命周期 |
+| M9 | 3D layer/axis 先于 3D widget 销毁，随后 paint | `TestWidgetLifecycle` 红 | 3D 生命周期 |
 
 ### 10.8 风险、依赖与待拍板
 
@@ -589,6 +591,7 @@ P0 门禁（红得起来；单库/单目标 + 严格 skip）
         → P4 GL 环境（自测 + skip 门禁，不做产品像素）
           → P5 文档（测量表/契约/记录）
             → P6 收口（多工具链 + 0 skip + 变异反证）
+```
 
 ---
 
@@ -652,81 +655,6 @@ P0 门禁（红得起来；单库/单目标 + 严格 skip）
 
 ---
 
-## 12. S0 首优先：构造×持有×注册×销毁×挂起事件矩阵
+## 12. 与 S1 的交接
 
-> S0 的产品侧核心是“widget 能运作 + 2D/3D 类生命周期正确”。
-> **W9 只是次要发现**；核心 bug 更可能是设计之初的所有权/生命周期契约（裸指针 + 非拥有）没有覆盖所有用户构造方式。
-> 目标不是猜某一行，而是把矩阵做全：只要覆盖用户所有构造/持有/注册/销毁/挂起事件组合，核心问题一定红。
-> 运行方式：普通跑一遍 + ASAN/Application Verifier 跑一遍；任一条红，按 `test_architecture.md` §6 停下报告。
-
-### 12.1 设计层假设（不是结论）
-
-- 多处裸指针/非拥有：`widget.m_layer`、`widget.m_axes`、`layer.m_axisX/m_axisY`、`layer.m_series`、`scene.owner/camera/projection`、`scheduleRepaint` 捕获的 widget。
-- **非对称生命周期**：文档只处理了“layer 比 widget 长寿”（解绑 `scheduleRepaint`），没有处理“widget 比 layer 长寿”（`m_layer` 悬垂）；axes/series 也没有 `QPointer`/`destroyed` 通知。
-- **挂起事件**：即使析构顺序正确，layer 被销毁后 widget 仍可能有 pending paint/update；paint 会访问 `m_layer`。这比“作用域结束顺序”更广，也更像“设计之初没解决”的问题。
-- 因此核心修复大概率是**统一所有权/销毁通知策略**（`QPointer`/`destroyed`/显式 detach），不是单点补丁。
-
-### 12.2 要覆盖的维度
-
-| 维度 | 取值 |
-|---|---|
-| 对象 | 2D：widget/layer/axes/series/projection/renderer；3D：widget/layer/axes/series/projection/renderer/GL host |
-| 持有方式 | 栈；heap + QObject parent；heap 无 parent；`unique_ptr`；`shared_ptr`；parent 与成员双重持有 |
-| 注册方式 | 未注册；`addAxis`/`addLayer`/`addSeries`；轴传给 layer vs 只 `addAxis`；series parent=layer vs parent=widget vs 无 parent |
-| 操作 | show/paint/grab/resize；collect/render；切 backend；`setProjection`；`removeAxis`/`removeSeries`/`clearSeries` |
-| 销毁 | 对象先/后；部分销毁；销毁后是否 `processEvents`；析构中是否触发信号 |
-| 挂起事件 | 未处理的 paint/update；queued 信号；定时器/动画；GL 上下文 pending |
-
-> 全笛卡尔太大，用 pairwise 覆盖：每个对象至少与“栈/堆无 parent/堆有 parent”×“销毁先/后”×“有无 pending paint”组合一次；2D/3D 同构。
-
-### 12.3 矩阵
-
-| # | 场景 | 构造/持有/销毁 | 期望 | 重点观察 |
-|---|---|---|---|---|
-| W1 | widget 拥有 layer/axes | widget → 子对象 | 正常析构 | 无泄漏/无二次 delete |
-| W2 | 栈/无 parent layer 先于 widget 销毁 | layer → widget（析构） | 无 UAF | widget 析构是否访问已释放 layer |
-| W3 | layer 先销毁，widget 仍有 pending paint | layer → `processEvents`/`grab` → widget | 无 UAF | paint 是否访问 `m_layer`（比 W2 更广） |
-| W4 | axis 先于 layer 销毁，随后 collect | axis → layer | 无 UAF | `layer.m_axisX/m_axisY` 悬垂 |
-| W5 | axis 先于 widget 销毁，随后 relayout | axis → widget | 不崩 | `widget.m_axes` 悬垂 |
-| W6 | series 先于 layer 销毁，随后 collect | series → layer | 不崩 | `layer.m_series` / `segment.owner` 悬垂 |
-| W7 | series 先销毁，layer 随后 paint | series → paint | 不崩 | 段/标签/owner 是否访问已销毁 series |
-| W8 | widget 先于 layer 销毁（layer 长寿） | widget → layer | layer 置脏不再回调 widget | `scheduleRepaint` 解绑 |
-| W9 | addLayer 两次（次要） | 旧 layer → 新 layer | 旧层不再驱动 widget | 旧层 `viewChanged` 是否仍连着 |
-| W10 | projection 替换 + pending paint | 旧投影销毁 → paint | 不访问旧投影 | `scene.projection` 的更新窗口 |
-| W11 | GL host/renderer 顺序 + pending paint | host/renderer 先/后 | 无空上下文/泄漏 | GL 资源与 context |
-| W12 | 3D widget/layer/axes 析构顺序 | 各顺序 | 不崩 | 与 2D 同构 |
-| W13 | 3D layer 先销毁，3D widget 仍有 pending paint | layer → paint | 无 UAF | 3D `m_layer` |
-| W14 | 3D series/projection 先销毁，随后 collect/paint | series/proj → layer | 不崩 | 3D 段/owner/投影 |
-| W15 | parent + 成员双重持有 | `unique_ptr` + QObject parent | 不双重释放 | 所有权规则 |
-| W16 | 栈 QObject 带 parent（用户误用） | 栈对象 + parent | 不静默双重释放/有明确契约 | 文档/断言/警告 |
-
-### 12.4 首个测试组（不是 W9）
-
-先写 **W2 + W3**（同一 fixture，两个断言）：
-
-```cpp
-QChartWidget w;
-QValueAxis ax(nullptr, Qt::AlignBottom);
-QValueAxis ay(nullptr, Qt::AlignLeft);
-auto* layer = new QChartLayer(&ax, &ay);   // 无 parent
-w.addAxis(&ax);
-w.addAxis(&ay);
-w.addLayer(layer);
-
-delete layer;             // layer 先死
-w.show();
-processEvents(0);         // pending paint：W3
-// 再让 w 析构：W2
-```
-
-- W3 用 `processEvents`/`grab` 触发 paint；W2 用作用域结束触发析构。
-- W2/W3 在 ASAN/Application Verifier 下跑；W3 也可能在普通构建下表现为随机崩溃。
-- W9 仍要测，但只作为“信号连接”的次要检查，不作为核心候选。
-
-### 12.5 通过标准
-
-- W1–W16（2D/3D/挂起事件）全部无崩溃、无 sanitizer 报告、无 Qt 的 “deleted while still referenced” 类警告。
-- W9 额外要求：旧层相机变化后，新层轴范围逐值不变（确定性断言）。
-- 若某条红：记录最小复现、构造/持有方式、销毁顺序、是否有 pending paint、ASAN 栈、疑似成员；先修生命周期，再继续 S0。
-- **修复需要单独批准**：这大概率是所有权/连接策略变更，不是观测代码。
-```
+S0 提供可独立验证的夹具、事件推进、弱引用观察和 GL 探测。产品对象的挂接、换层与销毁在 [S1 生命周期实施计划](S1_widget_lifecycle.md)中定义，按文件和 W 编号验收并回填。早期证据保留原编号。

@@ -1,4 +1,6 @@
-# 夹具与边界条件备忘（S0 之后）
+# S0 夹具与边界条件备忘
+
+> 当前分工见[测试总纲第 8 节](test_architecture.md)。S0 负责测试基础和夹具，S1 负责[生命周期实施计划](S1_widget_lifecycle.md)。下文早期批次中的阶段编号沿用当时的口径，不作为排期。
 
 > 定位：**实战清单**，不是总纲。总纲见 `docs/testing/test_architecture.md`；
 > 本文只回答一件事：**写夹具/断言时，哪些边界会咬人，怎么绕**。
@@ -112,10 +114,10 @@
 
 | 对象 | 规则 | 现状风险 |
 |---|---|---|
-| projection / camera vs layer | 必须比 layer 活得久（layer 存裸指针） | `Layer2DFixture`/`Layer3DFixture` 里投影声明在 layer **之后** ⇒ 先销毁；当前靠"layer 析构不摸投影"恰好安全 |
-| series vs scene/段 | 段的 `owner` 是裸指针 ⇒ series 必须活得比 scene 长 | 用 `unique_ptr` 成员并把声明顺序排在 scene 之前 |
+| 投影与相机 | Layer 内置相机，外借投影要覆盖所有使用期 | 独立 Scene 的外借相机和投影先于 Scene 声明 |
+| series vs scene/段 | 普通夹具让 owner 存活至最后一次读取 | E4 专测提前销毁，先查列表，再查归并结果，禁止解引用旧 owner |
 | `SceneFixture` | camera/projection 先声明、scene 后声明 | ✅ 顺序正确，可作范例 |
-| QObject 父子 | `addLayer/addSeries` 会建立父子关系 ⇒ 不要再用栈对象同时持有 | `Layer3DFixture` 的 layer 是值成员且无 parent，可以，但别混用 |
+| QObject 父子 | 挂接不改变 parent。合法挂接夹具用 Widget 直接拥有的层和轴 | 无 parent 层仅用于独立收集或 R3 拒绝测试 |
 
 ## 6. 断言与判别力
 
