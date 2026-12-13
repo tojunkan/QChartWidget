@@ -1,0 +1,50 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms   collectAxis: rebuilt=10 段
+QWARN  : TestWidgetLifecycle::rejectIncompatibleSeries() addSeries: null series or incompatible dimension
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: setRange: -9 → 11
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: setRange: 0 → 10
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: setRange: 0 → 10
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis: setRange: 0 → 10
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms   collectAxis: rebuilt=2 段
+QWARN  : TestWidgetLifecycle::rejectIncompatibleSeries() addSeries: null series or incompatible dimension
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectIncompatibleSeries() chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestWidgetLifecycle::rejectIncompatibleSeries()
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 3ms
+********* Finished testing of TestWidgetLifecycle *********

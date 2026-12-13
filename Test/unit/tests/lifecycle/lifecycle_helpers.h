@@ -38,7 +38,7 @@ struct Chart {
     }
     bool attach()
     {
-        widget.addLayer(layer);
+        widget.setLayer(layer);
         return widget.layer() == layer && widget.axes().contains(x)
             && widget.axes().contains(y) && widget.axes().size() == 2;
     }

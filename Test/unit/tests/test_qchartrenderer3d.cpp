@@ -229,7 +229,7 @@ void TestQChartRenderer3D::render3d_offscreen_ok() {
     line->append(0, 0, 0);
     line->append(5, 0, 0);
     line->setColor(Qt::red);
-    layer.addSeries3D(line);
+    layer.addSeries(line);
 
     QChartScene scene;
     scene.plotArea = QRectF(0, 0, 400, 300);
@@ -271,8 +271,8 @@ void TestQChartRenderer3D::render3d_nearCoversFar() {
     near->append(-2, 0, 0);
     near->append(2, 0, 0);
     near->setColor(Qt::red);
-    layer.addSeries3D(far);
-    layer.addSeries3D(near);
+    layer.addSeries(far);
+    layer.addSeries(near);
 
     QChartScene scene;
     scene.plotArea = QRectF(0, 0, 400, 300);
@@ -337,7 +337,7 @@ namespace {
             series->append(-3, seriesY, 0);
             series->append(3, seriesY, 0);
             series->setColor(Qt::red);
-            layer.addSeries3D(series);
+            layer.addSeries(series);
 
             cam.setProjectionMode(QChartCamera3D::ProjectionMode::Orthographic);
             cam.setViewCube(QChartWorldBox{ QVector3D(-5, -5, -1), QVector3D(5, 5, 1) });

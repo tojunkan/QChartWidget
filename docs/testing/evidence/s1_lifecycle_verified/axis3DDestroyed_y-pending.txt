@@ -1,0 +1,43 @@
+********* Start testing of TestObjectTeardown *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestObjectTeardown::initTestCase()
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: setRange: 0 → 10
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: setRange: 0 → 10
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: setRange: 0 → 10
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=0ms widget: relayout -> plotArea 0,0 0x0 → 20,20 360x260
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: tickValues: [ 0 , 10 ] step= 2  count= 6
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=1ms   collectAxis: rebuilt=2 段
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=1ms   transform: 重算 2 段 / 跳过 0 段（valid）
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=1ms renderer: cull 全量 -> visible=30/44
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=79ms   transform: 重算 0 段 / 跳过 2 段（valid）
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=80ms renderer: cull 全量 -> visible=30/44
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=81ms layer: invalidateAxis()（axis 行置脏）
+QWARN  : TestObjectTeardown::axis3DDestroyed(y-pending) QChartWidget: axis "" destroyed while still registered/attached
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=81ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=82ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=82ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=82ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestObjectTeardown::axis3DDestroyed(y-pending) chart.dirty: [dirty] t=82ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestObjectTeardown::axis3DDestroyed(y-pending)
+PASS   : TestObjectTeardown::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 85ms
+********* Finished testing of TestObjectTeardown *********

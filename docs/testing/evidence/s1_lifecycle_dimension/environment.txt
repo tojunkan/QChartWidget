@@ -1,0 +1,20 @@
+HEAD d40011185cfe003855cd087627b561097830d48d
+Executable build-mingw 4CAFA4347861C321F130D020F734303E80CF601894DE350F4ADCA3E3CEBDBA48
+Command: Test/unit/run_s1.ps1 -Build build-mingw -Batch s1_lifecycle_dimension
+Arguments: -platform PLATFORM -test CLASS SLOT[:TAG] -nocrashhandler -o FILE,txt
+Working tree:
+ M Test/unit/tests/lifecycle/test_widget_lifecycle.cpp
+ M include/core/QChartRenderer.h
+ M include/core/QChartScene.h
+ M include/layers/2d/QChartLayer.h
+ M include/layers/QChartAbstractLayer.h
+ M include/series/3d/QChartSeries3D.h
+ M include/series/QChartSeries.h
+ M src/layers/2d/QChartLayer.cpp
+ M src/layers/3d/QChartLayer3D.cpp
+ M src/layers/QChartAbstractLayer.cpp
+ M src/series/3d/QChartSeries3D.cpp
+ D src/series/QChartSeries.cpp
+?? include/core/ChartDimension.h
+?? include/series/QChartAbstractSeries.h
+?? src/series/QChartAbstractSeries.cpp

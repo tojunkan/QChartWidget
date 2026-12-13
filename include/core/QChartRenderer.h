@@ -25,7 +25,7 @@ class QChartAxis;
 class QChartLayer;
 class QChartAbstractProjection;
 class QChartLegend;
-class QChartSeries;
+class QChartAbstractSeries;
 class QChartCamera3D;
 class QChartLayer3D;
 class QPaintDevice;

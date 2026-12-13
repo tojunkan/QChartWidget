@@ -5,6 +5,10 @@
 #include <QImage>
 #include <QtMath>
 
+#include "QPainterChartRenderer.h"
+#include "QPolarProjection.h"
+#include "QCartesianProjection.h"
+#include "QScatterSeries.h"
 #include "Events.h"
 #include "Pixels.h"
 #include "QChartLayer.h"
@@ -28,9 +32,7 @@ void TestWidgetSmoke::cpuContainerRenders()
     auto* layer = new QChartLayer(axisX, axisY, &widget);
     layer->setGridVisible(true);
 
-    widget.addAxis(axisX);
-    widget.addAxis(axisY);
-    widget.addLayer(layer);
+    widget.setLayer(layer);
     widget.resize(400, 300);
     widget.show();
     processEvents(100);
@@ -63,4 +65,79 @@ void TestWidgetSmoke::cpuContainerRenders()
     QCOMPARE(widget.renderBackend(), QChartAbstractWidget::RenderBackend::QPainter);
     QVERIFY(widget.glHostWidget() == nullptr);
     QVERIFY(layer->collectCount() >= 1);
+}
+
+void TestWidgetSmoke::projectionRoundTrip()
+{
+    struct Probe : QPainterChartRenderer {
+        using QPainterChartRenderer::transformNumericToCartesian;
+    } renderer;
+    QChartScene scene;
+    QCartesianProjection cart;
+    QPolarProjection polar;
+    auto& segment = scene.seriesSegments.emplaceBack();
+    for (auto type : {QChartPrimitive::Type::Rect, QChartPrimitive::Type::Ellipse}) {
+        auto& p = segment.prims.emplaceBack();
+        p.type = type;
+        p.numRect = QRectF(0, 2, 180, 3);
+    }
+    const auto original = segment.prims;
+    for (auto* projection : QList<const QChartAbstractProjection*>{&cart, &polar, &cart}) {
+        segment.cartValid = false;
+        scene.projection = projection;
+        renderer.transformNumericToCartesian(scene);
+        QVERIFY(segment.cartValid);
+        QCOMPARE(segment.prims.size(), original.size());
+        for (int i = 0; i < original.size(); ++i) {
+            const auto& p = segment.prims.at(i);
+            QCOMPARE(p.type, original[i].type);
+            QCOMPARE(p.numRect, original[i].numRect);
+            QVERIFY(p.numVerts.isEmpty());
+            if (projection == &polar) {
+                QCOMPARE(p.cartType, QChartPrimitive::Type::Polygon);
+                QVERIFY(p.cartVerts.size() > 4);
+            } else {
+                QCOMPARE(p.cartType, p.type);
+                QCOMPARE(p.cartRect, p.numRect);
+            }
+        }
+    }
+}
+
+void TestWidgetSmoke::deferredInvalidation()
+{
+    struct Counter : QScatterSeries {
+        mutable int calls = 0;
+        mutable std::function<void()> once;
+        void collectPrimitives(QChartSegment& seg, const QChartAxis* x,
+                               const QChartAxis* y, const QChartAxis* z) const override
+        {
+            ++calls;
+            if (once) std::exchange(once, {})();
+            QScatterSeries::collectPrimitives(seg, x, y, z);
+        }
+    } a, b;
+    QChartWidget widget;
+    QValueAxis x(&widget, Qt::AlignBottom), y(&widget, Qt::AlignLeft);
+    x.setRange(-1, 1);
+    y.setRange(-1, 1);
+    QChartLayer layer(&x, &y, &widget);
+    layer.addSeries(&a);
+    layer.addSeries(&b);
+    widget.setLayer(&layer);
+    widget.show();
+    QTRY_COMPARE(a.calls, 1);
+    QCOMPARE(b.calls, 1);
+    a.once = [&] {
+        layer.invalidateSeries(&a);
+        layer.invalidateSeries(&a);
+        layer.invalidateSeries(&b);
+        QVERIFY(!layer.ensureSceneCollected());
+    };
+    layer.invalidateSeries(&a);
+    QTRY_COMPARE(a.calls, 3);
+    QCOMPARE(b.calls, 2);
+    widget.grab();
+    QCOMPARE(a.calls, 3);
+    QCOMPARE(b.calls, 2);
 }

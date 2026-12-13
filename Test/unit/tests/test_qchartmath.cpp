@@ -620,7 +620,7 @@ void TestQChartMath::worldCache_filledToWorld() {
     s->append(2.0, 0.0, 5.0);        // 柱坐标 (2,0°,5) → (2, 0, 5)
     s->append(1.0, 90.0, -1.0);      // (1,90°,-1) → (0, 1, -1)
     s->append(3.0, 180.0, 0.0);      // (3,180°,0) → (-3, 0, 0)
-    layer.addSeries3D(s);
+    layer.addSeries(s);
 
     QVector<QChartPrimitive> out;
     const QRectF plot(0, 0, 400, 300);
@@ -645,7 +645,7 @@ void TestQChartMath::worldCache_filledToWorld() {
     auto* m = new QChartLineSeries3D("mixed");
     m->append(QVariant(1.0), QVariant(2.0), QVariant(3.0));
     m->append(4.0, 5.0, 6.0);
-    layer.addSeries3D(m);
+    layer.addSeries(m);
     layer.collectPrimitives(&cam, plot, out);   // addSeries3D 置脏 → 重建
     QVERIFY(!m->numericCacheActive());
     QCOMPARE(m->worldCache().size(), 0);        // 混合路径不填充
@@ -661,7 +661,7 @@ void TestQChartMath::worldCache_invalidatedOnChange() {
 
     auto* s = new QChartScatterSeries3D("pts");
     s->append(1, 2, 3);
-    layer.addSeries3D(s);
+    layer.addSeries(s);
 
     QVector<QChartPrimitive> out;
     const QRectF plot(0, 0, 400, 300);

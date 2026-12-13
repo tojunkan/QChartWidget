@@ -1,15 +1,8 @@
-// QChartWidget3D.h —— 3D 图表控件（批次 B2：轻量 3D 容器）
-// 目标形态（用户确认）：保留 QChartWidget3D 子类，3D 特定 API 隔离本类，基类只做 2D 容器行为；
-// 相机归 layer——与 QChartLayer3D 自带 m_camera3D 值成员一致，本类**不再持有相机成员**。
-// 本类 = 单 QChartLayer3D 托管容器：域盒/投影/相机便捷/fit/worldToPixel 全部转发 layer3D；
-// 渲染/布局/plotArea/广播/GL 宿主复用基类（renderLayers/renderLayersGL/pushContextToLayers
-// 覆写为 3D 场景源：layer3D.scene3D + camera3D）。
-// 旧实体（m_camera3D/m_projection3D 持有、GlHost、buildScreenScene 覆写、m_worldBounds(QChartWorldBox)、
-// orbit/dolly 拖拽状态、hover/uv 联动信号）注释保留+恢复点标注，不编译引用。
 #ifndef QCHARTWIDGET3D_H
 #define QCHARTWIDGET3D_H
 
-#include "QChartWidget.h"
+#include "QChartAbstractWidget.h"
+#include "QChartProjection3D.h"
 #include "QChartLayer3D.h"
 #include "QValueAxis.h"
 #include "QCube.h"
@@ -20,16 +13,12 @@ class QChartProjection3D;
 class QChartCamera3D;
 class QPointF;
 
-class QChartWidget3D : public QChartWidget {
+class QChartWidget3D : public QChartAbstractWidget {
     Q_OBJECT
 public:
     explicit QChartWidget3D(QWidget* parent = nullptr);
     ~QChartWidget3D() override;
-
-    // ===== 3D 图层（单 layer3D 托管：构造即建默认 layer3D 并接线基类 addLayer）=====
-    QChartLayer3D* layer3D() { return m_layer3D; }
-    const QChartLayer3D* layer3D() const { return m_layer3D; }
-    void addLayer3D(QChartLayer3D* g);   // 内部：基类 addLayer 接线（兼容旧调用名）
+    QChartLayer3D* layer3D() const { return dynamic_cast<QChartLayer3D*>(layer()); }
 
     // ===== 三轴访问（轴由 layer 构造时绑定、运行期不可更换：setAxisX3D/Y3D/Z3D 已删除）=====
     QChartAxis* axisX3D() const;
@@ -45,16 +34,16 @@ public:
     QCube dataBounds3D() const;
 
     // ===== 投影（widget 持有指针；layer3D 同步一份用于采样提示）=====
-    void setProjection3D(const QChartProjection3D* proj);
-    const QChartProjection3D* projection3D() const { return m_projection3D; }
+    void setProjection3D(std::unique_ptr<QChartProjection3D> proj);
+    const QChartProjection3D* projection3D() const { return m_projection3D.get(); }
 
     // ===== 网格模式（批次2 B：Box / FaceLine（默认）/ Lattice，转发 layer3D）=====
     void setGridMode3D(QChartLayer3D::GridMode m);
     QChartLayer3D::GridMode gridMode3D() const;
 
     // ===== 相机（归 layer3D；本类无相机成员）=====
-    QChartCamera3D* camera3D() { return m_layer3D ? m_layer3D->camera3D() : nullptr; }
-    const QChartCamera3D* camera3D() const { return m_layer3D ? m_layer3D->camera3D() : nullptr; }
+    QChartCamera3D* camera3D() { return layer3D() ? layer3D()->camera3D() : nullptr; }
+    const QChartCamera3D* camera3D() const { return layer3D() ? layer3D()->camera3D() : nullptr; }
 
     // ===== fit / 坐标便捷（转发层相机）=====
     /// 相机 fit：取域盒（无则默认盒）外扩 12% 为 viewCube，并按 fov 重算 distance/near/far
@@ -105,22 +94,15 @@ protected:
     void onMouseMove(QMouseEvent* e) override;
     void onMouseRelease(QMouseEvent* e) override;
     void onWheel(QWheelEvent* e) override;
-    // ===== 3D 渲染管线覆写（基类虚钩子，批次 B2）=====
-    void pushContextToLayers() override;
-    void renderLayers(QPaintDevice* device) override;
-    void renderLayersGL(QPaintDevice* device) override;
-    void onBeforePaint() override;                    // 3D 不走 2D axis→camera 同步链
-    void drawExternalContent(QPainter& painter) override;  // 3D 无边框轴/标题外部内容
 
 private:
+    Attachment prepareAttachment(QChartAbstractLayer*) override;
+    void endInteraction() override { m_drag3D = Drag3D::None; }
+    const QChartAbstractProjection* projection() const override { return m_projection3D.get(); }
+    std::unique_ptr<QChartProjection3D> m_projection3D;
     /// 接 layer3D 的 viewChanged：computeDataBounds(viewCube) → 写三轴范围（m_cameraTriggered 防回环）
     void updateAxes(const QCube& viewCube);
 
-    QChartLayer3D* m_layer3D = nullptr;               // 托管默认 layer3D（QObject 子，非持有于 m_layers）
-    const QChartProjection3D* m_projection3D = nullptr;  // widget 持有（layer3D 同步一份用于采样提示）
-    QValueAxis* m_axisX3D = nullptr;                  // 默认轴（可经 setAxisX3D 替换；owned by this）
-    QValueAxis* m_axisY3D = nullptr;
-    QValueAxis* m_axisZ3D = nullptr;
     int  m_plotAreaFitCount = 0;        // 4e 诊断：plotArea 变化触发的镜头重解算次数（解算实跑）
     int  m_plotAreaFitChangeCount = 0;  // 4e 诊断：其中真正改变镜头参数（distance/fov/near/far）的次数
     // 4f：交互状态

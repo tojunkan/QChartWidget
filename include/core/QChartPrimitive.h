@@ -56,6 +56,7 @@ struct QChartPrimitive
     // 结构与 Numeric 一一对应
     QVector3D cartA{0, 0, 0};
     QRectF cartRect{0, 0, 0, 0};
+    Type cartType = Type::Point;  // valid only while the enclosing segment is cartValid
     QVector<QVector3D> cartVerts;
     QVector<int> cartIndices;   // 通常直接复用 numIndices，仅在变换后需要重排时使用
 

@@ -1,12 +1,3 @@
-// QChartAbstractWidget.h —— 图表抽象基类（S0+批次 A：容器化首改）
-// 目标架构决策（用户已确认，逐条落实）：
-//   (1) widget 层 = 纯容器：不含相机、不含 buildScene、不含图例/导出/拾取/动画；
-//       invalidateBackground/invalidateForeground 语义已由 dataDirty/viewDirty 取代。
-//   (2) 容器管理：layers 列表、唯一 plotArea（布局计算）、plotAreaChanged/projectionChanged 广播。
-//   (3) 相机归 layer（2D QChartLayer 自带 QChartCamera 值成员）。
-//   (4) GL 宿主为 plotArea 对齐的 QOpenGLWidget 子控件；CPU 后端不建 GL 子控件。
-//   (5) 事件分发钩子保留为空虚钩子（交互行为本阶段不实现）。
-// 旧成员/方法一律注释保留并标注“待 <阶段> 阶段恢复”，不删除代码实体、不编译引用未入阶段源。
 #ifndef QCHARTABSTRACTWIDGET_H
 #define QCHARTABSTRACTWIDGET_H
 
@@ -17,6 +8,9 @@
 #include <QPointer>
 #include <memory>
 
+#include "ChartDimension.h"
+#include <functional>
+class QChartAxis;
 class QChartAbstractLayer;   // 4a：层列表改抽象层类型（二维/三维层公共基类）
 class QChartAbstractProjection;
 class QPainterChartRenderer;
@@ -41,7 +35,7 @@ public:
         OpenGL
     };
 
-    explicit QChartAbstractWidget(QWidget* parent = nullptr);
+    explicit QChartAbstractWidget(ChartDimension dimension, QWidget* parent = nullptr);
     ~QChartAbstractWidget() override;
 
     // ===== 渲染后端 =====
@@ -55,7 +49,10 @@ public:
     QChartPlotAreaLayout* plotAreaLayout() const { return m_plotAreaLayout; }
 
     // ===== 图层管理（单层：2D/3D 均只持有一个图层）=====
-    void addLayer(QChartAbstractLayer* layer);   // 设置唯一图层（重复调用以最后一次为准）
+    ChartDimension dimension() const { return m_dimension; }
+    void setLayer(QChartAbstractLayer* layer);
+    void unsetLayer();
+    QList<QChartAxis*> axes() const;   // 设置唯一图层（重复调用以最后一次为准）
     QChartAbstractLayer* layer() const;          // QPointer 访问器（定义在 .cpp，避免头文件要求完整类型）
 
     // ===== 布局 / plotArea =====
@@ -93,7 +90,18 @@ private:
 protected:
     // ---- 子类必须实现 ----
     /// 计算像素绘制区（基于 margins 与边框轴 sizeHint 的外边距占用）
-    virtual QRectF calculatePlotArea() const = 0;
+    using Attachment = std::function<void()>;
+    virtual Attachment prepareAttachment(QChartAbstractLayer*) = 0;
+    virtual void endInteraction() = 0;
+    template<class Callback>
+    auto forAttachment(Callback callback)
+    {
+        return [this, id = m_attachmentId, callback](auto... args) {
+            if (id == m_attachmentId && validateBinding()) callback(args...);
+        };
+    }
+    void track(QMetaObject::Connection connection) { m_bindings.append(connection); }
+    QRectF calculatePlotArea() const;
 
     // ---- 子类可重写 ----
     /// 绘制 plotArea 外部的内容（边框轴 drawAtEdge/标题；GPU 模式下 plotArea 由 GL 子控件覆盖）
@@ -143,6 +151,16 @@ protected:
 
 private:
     // ---- 事件分发（final）----
+    const ChartDimension m_dimension;
+    QList<QMetaObject::Connection> m_bindings;
+    quint64 m_attachmentId = 0;
+    bool validateBinding();
+    bool m_inFrame = false;
+    bool m_repaintQueued = false;
+    void runFrame(QPaintDevice* device, bool gl);
+    void paintContents();
+    bool m_fitPending = false;
+    void detach(bool keepLayer = false);
     void paintEvent(QPaintEvent*) override final;
     void resizeEvent(QResizeEvent*) override final;
     void mousePressEvent(QMouseEvent*) override final;
@@ -154,6 +172,7 @@ private:
 
 protected:
     /// 请求重绘（GL 后端 = 宿主 update；CPU = 自身 update）
+    bool structureLocked() const;
     void scheduleRepaint();
 };
 

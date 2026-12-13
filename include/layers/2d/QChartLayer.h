@@ -3,7 +3,6 @@
 // collectAxisPrimitives·collectSeriesPrimitives 接口）见 include/layers/QChartAbstractLayer.h。
 // 本类只保留二维专属：axisX/axisY 绑定、二维相机值成员（scene.camera 指向它）、drawGrid、
 // 网格样式（gridVisible/gridColor + Q_PROPERTY）；range 由轴持有（4b），需要时 numericBoundsFromAxes()
-// 临时组装；Series 管理待 Series 阶段恢复。
 #ifndef QCHARTLAYER_H
 #define QCHARTLAYER_H
 #include <QObject>
@@ -19,7 +18,7 @@
 #include "QChartAxis.h" // DrawContext 在此定义
 #include "QChartHitTester.h"   // 统一命中引擎（Phase 3 任务 0）：HitResult 定义提升于此
 
-class QChartSeries;
+class QChartAbstractSeries;
 
 class QChartLayer : public QChartAbstractLayer
 {
@@ -33,7 +32,6 @@ public:
     // QChartLayer(QChartAbstractProjection* projection, QRectF plotArea, QObject* parent = nullptr);
     // ↑ 待 Widget 阶段恢复完整实现（当前仅旧声明保留，未编译引用）
 
-    ~QChartLayer() override;
 
     // ===== 相机（批次 A：相机归 layer——值成员自持，scene.camera 指向它）=====
     QChartCamera* camera() { return &m_camera; }
@@ -55,11 +53,6 @@ public:
     bool axesValid() const { return !m_axisX.isNull() && !m_axisY.isNull(); }
     virtual bool validateAxes() const;
 
-    // ===== Series 管理（非持有，与 axes/layers 同约定）=====
-    void addSeries(QChartSeries* s);
-    void removeSeries(QChartSeries* s);
-    QList<QChartSeries*> seriesList() const { return m_series; }
-    void clearSeries();
 
     // ===== 绘制（由 QChartWidget 调用）=====
 
@@ -71,15 +64,14 @@ public:
     ///   不显示（已知缺陷、接受差异）；tier1/tier2 两类标签不受影响。混合后端预研旁路见
     ///   QChartRenderer::hybridResolveFreeLabelAnchor（当前不启用）。
     void drawGrid(QChartScene& scene);
+    QList<QChartAxis*> boundAxes() const override { return {axisX(), axisY()}; }
     void collectAxisPrimitives() override;    // 只重建轴段（脏表 axis 行驱动）
-    void collectSeriesPrimitives() override;  // 只重建脏系列段 + 按系列顺序归并
     /// 4b：临时组装本层 numeric 范围（legacy 取向：left/right=dim0、bottom/top=dim1）——
     /// 直接读 axisX/axisY 的真实范围，用完即弃（无长期持有成员）。
     QRectF numericBoundsFromAxes() const;
     /// 4a：边框轴外边距占用（axisX/axisY 的 sizeHint；算术与迁移前 calculatePlotArea 内联逻辑一致）
     void borderAxisSizeHint(const QFont& font, qreal& left, qreal& top,
                             qreal& right, qreal& bottom) const override;
-    // void drawAllSeries(QChartScene& scene);   // 待 Series 阶段恢复
 
     // ===== 命中检测（Phase 3 任务 0：定义提升到 QChartHitTester）=====
     using HitResult = QChartHitTester::HitResult;
@@ -92,7 +84,6 @@ public:
     void recomputeDataBounds() override;
 
 signals:
-    // seriesAdded(QChartSeries*)/seriesRemoved(QChartSeries*) 待 Series 阶段恢复
     void gridChanged();
     /// 相机窗口变化（仅当不是被 setViewRect 触发时发出；widget 据此反算轴范围）。
     void viewChanged(const QRectF& viewRect);
@@ -118,7 +109,6 @@ public:
 
 protected:
 
-    // hookSeriesDirty/unhookSeriesDirty 待 Series 阶段随 QChartSeries.cpp 恢复
 
     /// 网格脊标签策略（批次2 A）：图层决定哪些脊使用"单标签"模式。
     /// 当前策略 = 全部网格脊使用 LabelMode::Single（每脊 1 个自由标签；GL 后端不渲染自由标签，
@@ -133,7 +123,6 @@ protected:
     QChartCamera m_camera;  // ★ 相机值成员（批次 A：相机归 layer；m_scene.camera=&m_camera 于构造注入）
     bool m_rangeTriggered = false;  // setViewRect 期间为 true → 不转发 viewChanged（防回环）
     // m_scene / 脏表（m_axisDirty + m_dirtySeries）已上移 QChartAbstractLayer。
-    QList<QChartSeries*> m_series;   // 非持有（用户管理生命周期）；数据变化 → invalidateSeries(s)
     bool m_gridVisible = true;
     std::optional<QColor> m_gridColorOverride;           // 用户显式设过（setGridColor）
     QColor m_themeGridColor = QColor(220, 220, 220);     // 主题注入默认（setThemeGridColor）

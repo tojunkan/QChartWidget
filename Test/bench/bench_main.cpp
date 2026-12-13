@@ -249,10 +249,9 @@ static void benchExport() {
     {
         QChartWidget w;
         auto* layer = new QChartLayer();
-        w.addLayer(layer);
+        w.setLayer(layer);
         auto* xAxis = new QValueAxis(nullptr, Qt::AlignBottom);
         auto* yAxis = new QValueAxis(nullptr, Qt::AlignLeft);
-        w.addAxis(xAxis); w.addAxis(yAxis);
         layer->setAxisX(xAxis); layer->setAxisY(yAxis);
         auto* line = new QLineSeries("line");
         line->setLineWidth(1.0);
@@ -270,10 +269,9 @@ static void benchExport() {
     {
         QChartWidget w;
         auto* layer = new QChartLayer();
-        w.addLayer(layer);
+        w.setLayer(layer);
         auto* xAxis = new QValueAxis(nullptr, Qt::AlignBottom);
         auto* yAxis = new QValueAxis(nullptr, Qt::AlignLeft);
-        w.addAxis(xAxis); w.addAxis(yAxis);
         layer->setAxisX(xAxis); layer->setAxisY(yAxis);
         auto* line = new QLineSeries("line");
         line->setLineWidth(1.0);
@@ -450,7 +448,7 @@ struct GLRotatePack {
                            r * qSin(theta) * qCos(phi),
                            r * qSin(phi));
         }
-        layer.addSeries3D(series);
+        layer.addSeries(series);
         cam.setViewCube(QChartWorldBox{ QVector3D(-60, -60, -60), QVector3D(60, 60, 60) });
         scene.plotArea = QRectF(0, 0, 800, 600);
         scene.backgroundColor = QColor(Qt::white);

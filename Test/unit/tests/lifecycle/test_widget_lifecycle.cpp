@@ -13,7 +13,7 @@ void reject(Chart& c, QChartAbstractLayer* candidate)
     const auto axes = c.widget.axes();
     const auto window = c.layer->camera()->viewRect();
     auto* parent = candidate ? candidate->parent() : nullptr;
-    c.widget.addLayer(candidate);
+    c.widget.setLayer(candidate);
     QVERIFY(c.widget.layer() == c.layer);
     QCOMPARE(c.widget.axes(), axes);
     QCOMPARE(c.layer->camera()->viewRect(), window);
@@ -23,9 +23,11 @@ void reject(Chart& c, QChartAbstractLayer* candidate)
 
 class EmptyLayer : public QChartAbstractLayer {
 public:
-    using QChartAbstractLayer::QChartAbstractLayer;
+    EmptyLayer(QChartAxis* x, QChartAxis* y, QObject* parent)
+        : QChartAbstractLayer(ChartDimension::D2, parent), pair{x, y} {}
+    QList<QChartAxis*> pair;
     void collectAxisPrimitives() override {}
-    void collectSeriesPrimitives() override {}
+    QList<QChartAxis*> boundAxes() const override { return pair; }
     void recomputeDataBounds() override {}
 };
 
@@ -49,10 +51,12 @@ public:
 class DuringCollect : public QScatterSeries {
 public:
     mutable bool fired = false;
+    mutable int calls = 0;
     std::function<void()> callback;
     void collectPrimitives(QChartSegment& seg, const QChartAxis* x,
                            const QChartAxis* y, const QChartAxis* z) const override
     {
+        ++calls;
         if (!fired) {
             fired = true;
             callback();
@@ -169,19 +173,33 @@ void TestWidgetLifecycle::unsetKeepsChildren()
 {
     Chart c;
     QPointer<QChartLayer> a(c.layer);
+    QPointer<QValueAxis> x(c.x), y(c.y);
     QPointer<QScatterSeries> s(point(a));
     a->addSeries(s);
     QVERIFY(c.attach());
     QVERIFY(firstFrame(c.widget));
+    const int collected = a->collectCount();
+    a->invalidateSeries(s);
     c.widget.update();
     if (!tryUnset(c.widget, 0)) QSKIP("unsetLayer API unavailable");
+    QVERIFY(!c.widget.layer() && c.widget.axes().isEmpty());
     QVERIFY(tryUnset(c.widget, 0));
     processEvents(0);
     QVERIFY(!c.widget.layer() && c.widget.axes().isEmpty());
     QVERIFY(a && a->parent() == &c.widget && s && s->parent() == a.data());
+    QVERIFY(x && y && x->parent() == &c.widget && y->parent() == &c.widget);
+    QCOMPARE(a->seriesList().size(), 1);
+    QCOMPARE(a->seriesList().first(), s.data());
+    QCOMPARE(a->collectCount(), collected);
     const auto before = a->numericBoundsFromAxes();
     a->camera()->panViewCartesian(1, 0);
+    processEvents(0);
+    QVERIFY(a && x && y && s);
     QCOMPARE(a->numericBoundsFromAxes(), before);
+    QVERIFY(c.attach());
+    QVERIFY(firstFrame(c.widget));
+    QVERIFY(a && a->collectCount() > collected);
+    QVERIFY(c.canPan());
 }
 
 // W21
@@ -190,7 +208,7 @@ void TestWidgetLifecycle::reattachUsesAxisRange()
     Chart c;
     QVERIFY(c.attach());
     auto* b = c.candidate();
-    c.widget.addLayer(b);
+    c.widget.setLayer(b);
     QVERIFY(c.widget.layer() == b);
     c.x->setRange(500, 600);
     QVERIFY(c.attach());
@@ -242,7 +260,7 @@ void TestWidgetLifecycle::rejectIncompatibleLayer()
         auto* old = w.layer();
         QVERIFY(old && old == w.layer3D());
         auto* candidate = new QChartLayer(axis(&w), axis(&w, Qt::AlignLeft), &w);
-        w.addLayer(candidate);
+        w.setLayer(candidate);
         QCOMPARE(w.layer(), old);
         QVERIFY(w.layer3D() == old);
         return;
@@ -252,7 +270,7 @@ void TestWidgetLifecycle::rejectIncompatibleLayer()
     if (kind == 0)
         reject(c, new QChartLayer3D(c.x, c.y, axis(&c.widget), &c.widget));
     else
-        reject(c, new EmptyLayer(&c.widget));
+        reject(c, new EmptyLayer(c.x, c.y, &c.widget));
 }
 
 // W24
@@ -267,6 +285,16 @@ void TestWidgetLifecycle::rejectIncompatibleSeries()
     bad->append(1., 2., 3.);
     QVERIFY(!c.layer->ensureSceneCollected());
     QVERIFY(c.canPan());
+
+    QChartWidget3D w;
+    auto* l = w.layer3D();
+    QVERIFY(l);
+    auto* wrong = point(l);
+    l->ensureSceneCollected();
+    l->addSeries(wrong);
+    QVERIFY(l->seriesList().isEmpty());
+    wrong->append(1., 2.);
+    QVERIFY(!l->ensureSceneCollected());
 }
 
 // W25
@@ -297,7 +325,7 @@ void TestWidgetLifecycle::rejectInvalidWindow()
 void TestWidgetLifecycle::rejectStructuralReentry_data()
 {
     QTest::addColumn<QString>("action");
-    for (const char* action : {"swap", "invalidate", "add", "remove", "clear"})
+    for (const char* action : {"swap", "unset", "invalidate", "add", "remove", "clear"})
         QTest::newRow(action) << QString::fromLatin1(action);
 }
 
@@ -305,7 +333,7 @@ void TestWidgetLifecycle::rejectStructuralReentry()
 {
     QFETCH(QString, action);
     Chart c;
-    if (action != "swap" && action != "invalidate") {
+    if (action == "add" || action == "remove" || action == "clear") {
         auto* l = new AxisHook(c.x, c.y, &c.widget);
         c.layer = l;
         QVERIFY(c.attach());
@@ -325,23 +353,31 @@ void TestWidgetLifecycle::rejectStructuralReentry()
         QCOMPARE(l->seriesList().first(), keep);
         return;
     }
-    const bool structure = action == "swap";
+    bool unsetAvailable = true;
     QVERIFY(c.attach());
     auto* s = new DuringCollect;
     s->setParent(c.layer);
     s->append(0., 0.);
     auto* b = c.candidate();
     s->callback = [&] {
-        if (structure) c.widget.addLayer(b);
+        if (action == "swap") c.widget.setLayer(b);
+        else if (action == "unset") unsetAvailable = tryUnset(c.widget, 0);
         else c.layer->invalidateSeries(s);
     };
     c.layer->addSeries(s);
     QVERIFY(c.layer->ensureSceneCollected());
     QVERIFY(s->fired);
+    if (!unsetAvailable) QSKIP("unsetLayer API unavailable");
     QVERIFY(c.widget.layer() == c.layer);
-    if (!structure) {
+    QVERIFY(c.widget.axes().contains(c.x) && c.widget.axes().contains(c.y));
+    if (action == "invalidate") {
+        QCOMPARE(s->calls, 1);
         QVERIFY(c.layer->ensureSceneCollected());
+        QCOMPARE(s->calls, 2);
         QVERIFY(!c.layer->ensureSceneCollected());
+        QCOMPARE(s->calls, 2);
+    } else {
+        QVERIFY(c.canPan());
     }
 }
 
@@ -360,7 +396,7 @@ void TestWidgetLifecycle::ignoreStaleCallback()
     sender.join();
     QCOMPARE(a->numericBoundsFromAxes(), before);
     c.widget.update();
-    c.widget.addLayer(b);
+    c.widget.setLayer(b);
     QVERIFY(c.widget.layer() == b);
     c.x->setRange(500, 600);
     QVERIFY(c.attach());

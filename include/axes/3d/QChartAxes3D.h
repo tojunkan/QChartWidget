@@ -10,14 +10,15 @@
 #include <QString>
 #include <QPointF>
 
-class QChartAxis;
+#include "QChartAxis.h"
+#include <QPointer>
 
 class QChartAxes3D {
 public:
     QChartAxes3D() = default;
 
     struct AxisConfig {
-        QChartAxis* axis = nullptr;
+        QPointer<QChartAxis> axis;
         bool visible = true;
         qreal markerSizePx = 4.0;
         QPointF labelOffsetPx{0, 0};

@@ -1,0 +1,36 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.dirty: [dirty] t=0ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.dirty: [dirty] t=0ms layer: collect BEGIN axis=1 series=1 list=1
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.dirty: [dirty] t=0ms   collectAxis: rebuilt=10 段
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.dirty: [dirty] t=0ms layer: collect END axisSegs=10 seriesSegs=0 prims=10 (第 1 次)
+FAIL!  : TestWidgetLifecycle::rejectStructuralReentry(clear) Compared values are not the same
+   Actual   (l->seriesList().size()): 0
+   Expected (1)                     : 1
+E:/Dujia/DuRunHan/Programs/cplusplus/QChartWidget/Test/unit/tests/lifecycle/test_widget_lifecycle.cpp(340) : failure location
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectStructuralReentry(clear) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 2 passed, 1 failed, 0 skipped, 0 blacklisted, 3ms
+********* Finished testing of TestWidgetLifecycle *********

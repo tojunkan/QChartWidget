@@ -199,7 +199,7 @@ void TestObjectTeardown::widget3DLayerDestroyedBeforeWidget()
     processEvents(0);
     QVERIFY(!grabWidget(&w).isNull());
     auto* next = new QChartLayer3D(axis(&w), axis(&w, Qt::AlignLeft), axis(&w), &w);
-    w.addLayer3D(next);
+    w.setLayer(next);
     QVERIFY(w.layer() == next && w.layer3D() == next);
 }
 
@@ -211,11 +211,11 @@ void TestObjectTeardown::widget3DSeriesDestroyedBeforeCollect()
     l.setScene3DPlotArea(QRectF(0, 0, 400, 400));
     QPointer<QChartScatterSeries3D> s(new QChartScatterSeries3D("s"));
     s->append(0., 0., 0.);
-    l.addSeries3D(s);
-    QCOMPARE(l.series3DList().size(), 1);
+    l.addSeries(s);
+    QCOMPARE(l.seriesList().size(), 1);
     delete s.data();
     QVERIFY(!s);
-    QVERIFY(l.series3DList().isEmpty());
+    QVERIFY(l.seriesList().isEmpty());
     l.ensureSceneCollected();
     QVERIFY(l.scene().seriesSegments.isEmpty());
 }
@@ -254,7 +254,7 @@ void TestObjectTeardown::axis3DDestroyed()
     QVERIFY(firstFrame(w));
     QVERIFY(l->scene().axisSegments.isEmpty() && l->scene().seriesSegments.isEmpty());
     auto* next = new QChartLayer3D(axis(&w), axis(&w, Qt::AlignLeft), axis(&w), &w);
-    w.addLayer3D(next);
+    w.setLayer(next);
     QVERIFY(w.layer() == next && w.layer3D() == next);
 }
 

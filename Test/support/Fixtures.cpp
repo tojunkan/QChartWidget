@@ -102,7 +102,7 @@ void Layer2DFixture::collectAxis()
 
 void Layer2DFixture::collectSeries()
 {
-    layer.collectSeriesPrimitives();
+    layer.ensureSceneCollected();
 }
 
 QImage Layer2DFixture::renderCpu(const QSize& deviceSize, qreal dpr,
@@ -158,7 +158,7 @@ void Layer3DFixture::collectAxis()
 
 void Layer3DFixture::collectSeries()
 {
-    layer.collectSeriesPrimitives();
+    layer.ensureSceneCollected();
 }
 
 QImage Layer3DFixture::renderCpu(const QSize& deviceSize, qreal dpr,
@@ -197,9 +197,8 @@ WidgetFixture::WidgetFixture(const QSize& logicalSize, qreal xMin, qreal xMax,
     layer = new QChartLayer(axisX, axisY, widget.get());
     layer->setGridVisible(true);
 
-    widget->addAxis(axisX);
-    widget->addAxis(axisY);
-    widget->addLayer(layer);
+
+    widget->setLayer(layer);
     widget->resize(logicalSize);
 }
 
@@ -215,7 +214,7 @@ QImage WidgetFixture::grab()
 Widget3DFixture::Widget3DFixture(const QSize& logicalSize)
 {
     widget = std::make_unique<QChartWidget3D>();
-    widget->setProjection3D(&projection);
+    widget->setProjection3D(std::make_unique<QCartesianProjection3D>());
     widget->setDataBounds3D(QCube(QVector3D(-3, -3, -3), QVector3D(3, 3, 3)));
     widget->setGridMode3D(QChartLayer3D::GridMode::FaceLine);
     widget->resize(logicalSize);

@@ -24,11 +24,8 @@ QString projection3DTypeName(const QChartProjection3D* p)
 }
 } // namespace
 
-// 前向声明：定义在文件下方（轴信号 → 脏表 axis 行）
-static void connectAxisPropertySignals(QChartAxis* a, QChartAbstractLayer* layer);
-
 QChartLayer3D::QChartLayer3D(QChartAxis* axisX, QChartAxis* axisY, QChartAxis* axisZ, QObject* parent)
-    : QChartAbstractLayer(parent)
+    : QChartAbstractLayer(ChartDimension::D3, parent)
 {
     // ★ layer = 相机 + 三根轴 + 图元：**轴在构造时绑定、运行期不可更换**（换轴请重建 layer）。
     //   与 2D 同构的理由：换轴会改 Data→Numeric 映射 / range 权威 / 相机窗口（见 QChartWidget::removeAxis）。
@@ -41,10 +38,7 @@ QChartLayer3D::QChartLayer3D(QChartAxis* axisX, QChartAxis* axisY, QChartAxis* a
     m_axes3D->axis(1).axis = m_axisY;
     m_axes3D->axis(2).axis = m_axisZ;
     // 轴的一切属性变化（含 rangeChanged 这个"域变了"的信号）→ 轴段重建（脏表 axis 行）
-    connectAxisPropertySignals(m_axisX, this);
-    connectAxisPropertySignals(m_axisY, this);
-    connectAxisPropertySignals(m_axisZ, this);
-    // 4a：网格样式/模式变化 → 脏表 axis 行（网格脊属于轴段）
+    watchAxes();
     connect(this, &QChartLayer3D::gridChanged, this, &QChartLayer3D::invalidateAxis);
     // ★ 批次 B1：3D 相机归 layer——scene3D.camera 恒指向本层相机值成员
     m_scene.camera = &m_camera3D;
@@ -64,22 +58,13 @@ void QChartLayer3D::setViewCube(const QCube& viewCube)
     m_rangeTriggered = false;
 }
 
-// ===== 轴重绑 =====
-// 轴的一切属性变化（含 rangeChanged 这个"域变了"的信号）都导致轴段重建 —— 它们是脏表的输入。
-static void connectAxisPropertySignals(QChartAxis* a, QChartAbstractLayer* layer)
+const QChartProjection3D* QChartLayer3D::projection3D() const
 {
-    if (!a) return;
-    QObject::connect(a, &QChartAxis::rangeChanged, layer, &QChartAbstractLayer::invalidateAxis);
-    QObject::connect(a, &QChartAxis::visibleChanged, layer, &QChartAbstractLayer::invalidateAxis);
-    QObject::connect(a, &QChartAxis::styleChanged, layer, &QChartAbstractLayer::invalidateAxis);
-    QObject::connect(a, &QChartAxis::tickCountChanged, layer, &QChartAbstractLayer::invalidateAxis);
-    QObject::connect(a, &QChartAxis::subTickCountChanged, layer, &QChartAbstractLayer::invalidateAxis);
-    QObject::connect(a, &QChartAxis::alignmentChanged, layer, &QChartAbstractLayer::invalidateAxis);
+    return dynamic_cast<const QChartProjection3D*>(m_scene.projection);
 }
 
-// ===== 数据盒 =====
 void QChartLayer3D::setProjection3D(const QChartProjection3D* proj) {
-    m_projection3D = proj;   // 仅用于采样提示/默认盒；图元组装本身纯 Numeric
+    setSceneProjection(proj);   // 仅用于采样提示/默认盒；图元组装本身纯 Numeric
 }
 
 void QChartLayer3D::setDataBounds(const QCube& box) {
@@ -90,7 +75,7 @@ void QChartLayer3D::setDataBounds(const QCube& box) {
     if (QChartAxis* az = m_axes3D ? m_axes3D->axis(2).axis : nullptr) az->setRange(box.min.z(), box.max.z());
 }
 bool QChartLayer3D::hasValidDataBounds() const {
-    return m_axes3D && m_axes3D->dataBounds().isValid();   // 4b：从三轴范围按需组装
+    return hasCompleteAxes() && m_axes3D && m_axes3D->dataBounds().isValid();   // 4b：从三轴范围按需组装
 }
 
 // // ===== ProjectFn3D（供系列使用，保留）=====
@@ -100,8 +85,8 @@ bool QChartLayer3D::hasValidDataBounds() const {
 //         qreal n0 = m_axisX ? m_axisX->toNumeric(d.x()) : d.x().toDouble();
 //         qreal n1 = m_axisY ? m_axisY->toNumeric(d.y()) : d.y().toDouble();
 //         qreal n2 = m_axisZ ? m_axisZ->toNumeric(d.z()) : d.z().toDouble();
-//         const QVector3D world = m_projection3D
-//             ? m_projection3D->toCartesian(n0, n1, n2)
+//         const QVector3D world = projection3D()
+//             ? projection3D()->toCartesian(n0, n1, n2)
 //             : QVector3D(n0, n1, n2);
 //         if (!cam) return QChartProjectedPoint{ QPointF(qQNaN(), qQNaN()), 0.0 };
 //         return cam->project(world, plotArea);
@@ -149,25 +134,6 @@ void QChartLayer3D::borderAxisSizeHint(const QFont&, qreal&, qreal&,
 
 // ===== 3D 系列管理（非持有，与 2D 层同约定）=====
 // 数据/可见性/颜色变化 → 只置脏表的该系列行（不再全量置脏）
-void QChartLayer3D::addSeries3D(QChartSeries3D* s) {
-    if (!s || m_series3D.contains(s)) return;
-    m_series3D.append(s);
-    connect(s, &QChartSeries::dataChanged, this, [this, s]() { invalidateSeries(s); });
-    connect(s, &QChartSeries::visibleChanged, this, [this, s]() { invalidateSeries(s); });
-    connect(s, &QChartSeries::colorChanged, this, [this, s]() { invalidateSeries(s); });
-    invalidateSeries(s);   // 新增 = 该段需要建
-}
-
-void QChartLayer3D::removeSeries3D(QChartSeries3D* s) {
-    if (!s || !m_series3D.removeOne(s)) return;
-    disconnect(s, nullptr, this, nullptr);
-    m_dirtySeries.remove(s);
-    for (int i = m_scene.seriesSegments.size() - 1; i >= 0; --i)
-        if (m_scene.seriesSegments[i].owner == s) m_scene.seriesSegments.removeAt(i);
-    if (scheduleRepaint) scheduleRepaint();
-}
-
-// ===== collectPrimitives —— 纯 Numeric 图元组装 =====
 void QChartLayer3D::collectAxisPrimitives() {
     // 只清轴段：系列段不在本次重建范围内（脏表只标了 axis 行）
     m_scene.axisSegments.clear();
@@ -192,8 +158,8 @@ void QChartLayer3D::collectAxisPrimitives() {
     //                 qreal n0 = m_axisX ? m_axisX->toNumeric(d.x()) : d.x().toDouble();
     //                 qreal n1 = m_axisY ? m_axisY->toNumeric(d.y()) : d.y().toDouble();
     //                 qreal n2 = m_axisZ ? m_axisZ->toNumeric(d.z()) : d.z().toDouble();
-    //                 cache[i] = m_projection3D
-    //                     ? m_projection3D->toCartesian(n0, n1, n2)
+    //                 cache[i] = projection3D()
+    //                     ? projection3D()->toCartesian(n0, n1, n2)
     //                     : QVector3D(n0, n1, n2);
     //             }
     //         } else if (s->numericCacheActive()) {
@@ -202,8 +168,8 @@ void QChartLayer3D::collectAxisPrimitives() {
     //             cache.resize(num.size());
     //             for (int i = 0; i < num.size(); ++i) {
     //                 const QVector3D& n = num.at(i);
-    //                 cache[i] = m_projection3D
-    //                     ? m_projection3D->toCartesian(n.x(), n.y(), n.z())
+    //                 cache[i] = projection3D()
+    //                     ? projection3D()->toCartesian(n.x(), n.y(), n.z())
     //                     : n;
     //             }
     //         }
@@ -266,10 +232,10 @@ void QChartLayer3D::collectAxisPrimitives() {
         // ★ 判据用投影自己声明的 isIdentityMapping()，不要按具体类型（Cartesian3D）特判——
         //   layer 不该认识任何具体坐标系。
         GridMode mode = m_gridMode;
-        if (mode == GridMode::Box && !(m_projection3D && m_projection3D->isIdentityMapping())) {
+        if (mode == GridMode::Box && !(projection3D() && projection3D()->isIdentityMapping())) {
             qWarning() << "QChartLayer3D: GridMode::Box 仅支持恒等映射（直角坐标）投影，"
                           "当前投影 ="
-                       << projection3DTypeName(m_projection3D)
+                       << projection3DTypeName(projection3D())
                        << "→ 自动回退 GridMode::FaceLine（批次2 B 契约）";
             mode = GridMode::FaceLine;
         }
@@ -284,7 +250,7 @@ void QChartLayer3D::collectAxisPrimitives() {
         //     Spherical   (θ,φ,r) → 固定 r → 球面   ← 球坐标已按同一约定把 r 挪到最后
         //   采样密度不拍数字：用投影自己声明的 samplingSegmentsHint()（恒等→2，弯曲→32）。
         //   段归 layer（坐标系装饰，不属于任何 series/axis），且**排在主轴之前**→线与标签压在面上。
-        if (faceLineMode && m_projection3D) {
+        if (faceLineMode && projection3D()) {
             const int fixedDim = 2;       // 统一约定：固定最后一维
             const int sweepU = 0;         // 列方向
             const int sweepV = 1;         // 行方向
@@ -293,8 +259,8 @@ void QChartLayer3D::collectAxisPrimitives() {
             const qreal hi[3] = {mx.x(), mx.y(), mx.z()};
             const qreal fixedVal = 0.5 * (lo[fixedDim] + hi[fixedDim]);
 
-            const int cols = qMax(2, m_projection3D->samplingSegmentsHint());
-            const int rows = qMax(2, m_projection3D->samplingSegmentsHint());
+            const int cols = qMax(2, projection3D()->samplingSegmentsHint());
+            const int rows = qMax(2, projection3D()->samplingSegmentsHint());
             QVector<QVector3D> faceVerts;
             faceVerts.reserve(rows * cols);
             for (int r = 0; r < rows; ++r) {
@@ -428,7 +394,7 @@ void QChartLayer3D::collectAxisPrimitives() {
 
         //         QString title = cfg.axisTitle;
         //         if (title.isEmpty() && axis) title = axis->title();
-        //         if (title.isEmpty() && m_projection3D) title = m_projection3D->dimensionName(d);
+        //         if (title.isEmpty() && projection3D()) title = projection3D()->dimensionName(d);
         //         if (!title.isEmpty()) {
         //             QChartTextLabel lbl;
         //             lbl.text = title;
@@ -445,46 +411,3 @@ void QChartLayer3D::collectAxisPrimitives() {
 
     QCHART_DIRTY_MSG(QStringLiteral("  collectAxis: rebuilt=%1 段").arg(m_scene.axisSegments.size()));
 }
-
-void QChartLayer3D::collectSeriesPrimitives() {
-    int rebuilt = 0;
-    // 1) 只重建脏系列对应的段（未脏的段一个字节不动）
-    for (QChartSeries3D* s : m_series3D) {
-        if (!s) continue;
-        const bool dirty = m_dirtySeries.contains(s);
-        int idx = -1;
-        for (int i = 0; i < m_scene.seriesSegments.size(); ++i)
-            if (m_scene.seriesSegments[i].owner == s) { idx = i; break; }
-
-        // 契约 S6①：作者意图在收集期过滤——不可见的系列压根不入场景
-        if (!s->isVisible()) {
-            if (idx >= 0) m_scene.seriesSegments.removeAt(idx);
-            continue;
-        }
-        if (!dirty && idx >= 0) continue;   // 未脏且已有段 → 保持原样
-
-        QCHART_DIRTY_MSG(QStringLiteral("  series<'%1'> 被重新收集").arg(s->name()));
-        QChartSegment seg;
-        seg.owner = s;
-        s->collectPrimitives(seg, m_axisX, m_axisY, m_axisZ);
-        if (seg.prims.isEmpty()) {          // 空段丢弃
-            if (idx >= 0) m_scene.seriesSegments.removeAt(idx);
-            continue;
-        }
-        if (idx >= 0) m_scene.seriesSegments[idx] = seg;
-        else m_scene.seriesSegments.append(seg);
-        ++rebuilt;
-    }
-
-    // 2) 按 m_series3D 顺序归并（增删系列走同一条路）
-    QVector<QChartSegment> ordered;
-    ordered.reserve(m_scene.seriesSegments.size());
-    for (QChartSeries3D* s : m_series3D) {
-        for (const QChartSegment& seg : m_scene.seriesSegments)
-            if (seg.owner == s) { ordered.append(seg); break; }
-    }
-    m_scene.seriesSegments = ordered;
-    QCHART_DIRTY_MSG(QStringLiteral("  collectSeries: rebuilt=%1 / %2 段")
-                         .arg(rebuilt).arg(m_scene.seriesSegments.size()));
-}
-

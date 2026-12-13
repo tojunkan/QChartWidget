@@ -62,6 +62,7 @@ void QPainterChartRenderer::transformNumericToCartesian(QChartScene& scene)
 
     for (QChartPrimitive* pp : flat) {
         QChartPrimitive& prim = *pp;
+        prim.cartType = prim.type;
         switch (prim.type) {
         case QChartPrimitive::Type::Point:
             prim.cartA = proj->toCartesian(prim.numA);
@@ -70,24 +71,35 @@ void QPainterChartRenderer::transformNumericToCartesian(QChartScene& scene)
         case QChartPrimitive::Type::Rect:
         case QChartPrimitive::Type::Ellipse: {
             if (isIdentity) {
+                prim.cartVerts.clear();
                 QVector3D tl = proj->toCartesian(
                     QVector3D(prim.numRect.left(), prim.numRect.top(), 0.0f));
                 QVector3D br = proj->toCartesian(
                     QVector3D(prim.numRect.right(), prim.numRect.bottom(), 0.0f));
                 prim.cartRect = QRectF(tl.x(), tl.y(), br.x() - tl.x(), br.y() - tl.y());
             } else {
-                // Rect/Ellipse → Polygon
-                prim.type = QChartPrimitive::Type::Polygon;
-                prim.numVerts.clear();
-                prim.numVerts.reserve(4);
-                prim.numVerts.append(QVector3D(prim.numRect.left(),  prim.numRect.top(),    0.0f));
-                prim.numVerts.append(QVector3D(prim.numRect.right(), prim.numRect.top(),    0.0f));
-                prim.numVerts.append(QVector3D(prim.numRect.right(), prim.numRect.bottom(), 0.0f));
-                prim.numVerts.append(QVector3D(prim.numRect.left(),  prim.numRect.bottom(), 0.0f));
-                prim.cartVerts.resize(4);
-                for (int i = 0; i < 4; ++i) {
-                    prim.cartVerts[i] = proj->toCartesian(prim.numVerts[i]);
+                prim.cartType = QChartPrimitive::Type::Polygon;
+                const QRectF r = prim.numRect;
+                QVector<QVector3D> outline;
+                if (prim.type == QChartPrimitive::Type::Rect) {
+                    for (const auto& pt : {r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()})
+                        outline.append(QVector3D(pt));
+                } else {
+                    constexpr int sides = 32;
+                    for (int i = 0; i < sides; ++i) {
+                        const double angle = (2 * std::acos(-1.) / sides) * i;
+                        outline.append(QVector3D(r.center().x() + r.width() * .5 * std::cos(angle),
+                                                 r.center().y() + r.height() * .5 * std::sin(angle), 0));
+                    }
                 }
+                prim.cartVerts.clear();
+                for (int i = 0; i < outline.size(); ++i) {
+                    const auto& a = outline.at(i);
+                    const auto& b = outline.at((i + 1) % outline.size());
+                    subdivide(a, b, proj->toCartesian(a), proj->toCartesian(b), prim.cartVerts, i > 0);
+                }
+                prim.cartVerts.removeLast(); // polygon closes the last edge
+                prim.cartA = proj->toCartesian(QVector3D(r.center()));
             }
             break;
         }
@@ -268,7 +280,7 @@ void QPainterChartRenderer::drawPrimitives2D(QPainter& painter,
         QPointF pixelA = cam2d->project(QVector3D(prim.cartA.x(), prim.cartA.y(), 0), plotArea).screen;
         painter.setPen(QPen(prim.color, prim.penWidth));
 
-        switch (prim.type) {
+        switch (prim.cartType) {
         case QChartPrimitive::Type::Point: {
             painter.setBrush(prim.color);
             qreal r = prim.markerSize * 0.5;
@@ -402,7 +414,7 @@ void QPainterChartRenderer::drawPrimitives3D(QPainter& painter,
 
         painter.setPen(QPen(prim.color, prim.penWidth));
 
-        switch (prim.type) {
+        switch (prim.cartType) {
         case QChartPrimitive::Type::Point: {
             painter.setBrush(prim.color);
             qreal r = prim.markerSize * 0.5;
@@ -590,7 +602,7 @@ bool QPainterChartRenderer::isPrimitiveVisible(const QChartPrimitive& prim,
 
 bool QPainterChartRenderer::isPrimitiveVisible2D(const QChartPrimitive& prim, const QRectF& viewRect) const
 {
-    switch (prim.type) {
+    switch (prim.cartType) {
     case QChartPrimitive::Type::Point:
         return viewRect.contains(prim.cartA.x(), prim.cartA.y());
 
@@ -628,7 +640,7 @@ bool QPainterChartRenderer::isPrimitiveVisible3D(const QChartPrimitive& prim, co
 {
     // 使用 QCube 工具类的 intersects 方法
     // 先为图元构建一个包围盒
-    switch (prim.type) {
+    switch (prim.cartType) {
     case QChartPrimitive::Type::Point:
         return viewCube.contains(prim.cartA);
 

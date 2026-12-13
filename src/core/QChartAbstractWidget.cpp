@@ -1,6 +1,7 @@
 // QChartAbstractWidget.cpp —— 图表抽象基类实现（S0+批次 A：纯容器）
 #include "QChartAbstractWidget.h"
-#include "QChartAbstractLayer.h"   // 4a：层列表改抽象层类型
+#include "QChartAbstractLayer.h"
+#include "QChartAxis.h"   // 4a：层列表改抽象层类型
 #include "QChartPlotAreaLayout.h"   // t82：GL 宿主几何改由布局阶段应用
 #include "QPainterChartRenderer.h"
 #include "QOpenGLChartRenderer.h"
@@ -10,6 +11,7 @@
 #include <QOpenGLFunctions_4_3_Core>
 #include <QOpenGLVersionFunctionsFactory>
 #include <QPainter>
+#include <QScopedValueRollback>
 #include <QImage>
 #include <QtMath>
 #include <QMouseEvent>
@@ -62,7 +64,7 @@ protected:
         qchartSetGLPixelRatio(devicePixelRatioF());
 
         // plotArea 内内容：各 layer 快照 → GL 渲染（标签 QPainter 覆盖层由 renderer 完成）
-        m_owner->renderLayersGL(this);
+        m_owner->runFrame(this, true);
     }
 
     void resizeGL(int w, int h) override {
@@ -76,8 +78,8 @@ private:
 
 // ===== 构造 / 析构 =====
 
-QChartAbstractWidget::QChartAbstractWidget(QWidget* parent)
-    : QWidget(parent)
+QChartAbstractWidget::QChartAbstractWidget(ChartDimension dimension, QWidget* parent)
+    : QWidget(parent), m_dimension(dimension)
 {
     setMouseTracking(true);
     setMinimumSize(200, 150);
@@ -91,11 +93,8 @@ QChartAbstractWidget::QChartAbstractWidget(QWidget* parent)
 
 QChartAbstractWidget::~QChartAbstractWidget()
 {
-    // ★ 解绑重绘回调：层是**非持有**的，可能比本 widget 活得久（栈上/单例层都合法）。
-    //   注入的 lambda 捕获了 this，若不解绑，层之后一置脏就会对已析构对象调成员函数（UB）。
-    if (m_layer)
-        m_layer->scheduleRepaint = nullptr;
     // 释放 GL 批次资源（上下文仍存活时），随后成员按声明逆序析构（glHost → glRenderer）
+    detach();
     if (m_glHost && m_glRenderer) {
         m_glHost->makeCurrent();
         m_glRenderer->clearBatches();
@@ -109,7 +108,7 @@ QChartAbstractWidget::~QChartAbstractWidget()
 
 void QChartAbstractWidget::setRenderBackend(RenderBackend backend)
 {
-    if (m_renderBackend == backend) return;
+    if (structureLocked() || m_renderBackend == backend) return;
 
     if (backend == RenderBackend::OpenGL) {
         // ---- 切 GPU：创建 plotArea 对齐 GL 子控件 + GL 渲染器 ----
@@ -153,22 +152,6 @@ QChartAbstractLayer* QChartAbstractWidget::layer() const
     return m_layer.data();
 }
 
-void QChartAbstractWidget::addLayer(QChartAbstractLayer* layer)
-{
-    if (!layer || m_layer.data() == layer) return;
-    // 换层：断开旧层到本 widget 的所有连接（含派生类接的 viewChanged），再摘掉重绘回调。
-    // 只解绑 scheduleRepaint 会留下旧层的 viewChanged 继续驱动本 widget（W9 的根因）。
-    if (m_layer) {
-        disconnect(m_layer.data(), nullptr, this, nullptr);
-        m_layer->scheduleRepaint = nullptr;
-    }
-    m_layer = layer;
-    // 注入重绘请求：layer 置脏后自己喊重画（"脏表非空 ⇒ 必须有一帧 paint 排队"）。
-    // 不给信号、不加 Q_OBJECT：layer 只需知道"我要重画"，不需要知道调用者是谁。
-    layer->scheduleRepaint = [this]() { QChartAbstractWidget::scheduleRepaint(); };
-    m_layoutDirty = true;
-    scheduleRepaint();
-}
 
 // ===== 布局 =====
 
@@ -183,9 +166,9 @@ void QChartAbstractWidget::setMargins(qreal left, qreal top, qreal right, qreal 
 
 void QChartAbstractWidget::relayout()
 {
+    m_layoutDirty = false;
     const QRectF oldPlotArea = m_plotArea;
     const QRectF newPlotArea = calculatePlotArea();
-    m_layoutDirty = false;
     if (newPlotArea != m_plotArea) {
         QCHART_DIRTY_MSG(QStringLiteral("widget: relayout -> plotArea %1,%2 %3x%4 → %5,%6 %7x%8")
                              .arg(oldPlotArea.x()).arg(oldPlotArea.y())
@@ -194,6 +177,9 @@ void QChartAbstractWidget::relayout()
                              .arg(newPlotArea.width()).arg(newPlotArea.height()));
         m_plotArea = newPlotArea;
         emit plotAreaChanged(m_plotArea);
+    }
+    if ((m_fitPending || oldPlotArea != m_plotArea) && m_plotArea.isValid() && !axes().isEmpty()) {
+        m_fitPending = false;
         onPlotAreaChanged(m_plotArea);   // 4e：像素侧驱动（子类重 fit 相机）
     }
     layoutGlHost();
@@ -224,16 +210,16 @@ void QChartAbstractWidget::pushContextToLayers()
 
 void QChartAbstractWidget::renderLayers(QPaintDevice* device)
 {
-    if (!m_cpuRenderer || !m_layer) return;
+    if (!m_cpuRenderer || axes().isEmpty()) return;
     pushContextToLayers();   // plotArea/投影/背景 → 层场景（渲染前恒同步，幂等）
     // 收集只由脏表驱动；脏则重建相应段（新段 cartValid=false → renderer 只算这些段）
-    m_layer->ensureSceneCollected();
+    m_layer->collectPending();
     m_cpuRenderer->render(m_layer->scene(), device);
 }
 
 void QChartAbstractWidget::renderLayersGL(QPaintDevice* device)
 {
-    if (!m_glRenderer || !m_layer) return;
+    if (!m_glRenderer || !validateBinding()) return;
     pushContextToLayers();
 
     // ★ F1(t8)：GL 标签覆盖层经透明位图合成到宿主（child-local）。
@@ -252,7 +238,7 @@ void QChartAbstractWidget::renderLayersGL(QPaintDevice* device)
     labelDev.fill(Qt::transparent);
 
     // 同 CPU 路径：收集只由脏表驱动
-    m_layer->ensureSceneCollected();
+    m_layer->collectPending();
     m_glRenderer->render(m_layer->scene(), &labelDev);   // 图元→当前 GL FBO；标签→labelDev
     QPainter overlay(device);
     overlay.setRenderHint(QPainter::Antialiasing, true);
@@ -262,8 +248,33 @@ void QChartAbstractWidget::renderLayersGL(QPaintDevice* device)
 
 // ===== 事件分发（final）=====
 
+bool QChartAbstractWidget::structureLocked() const
+{
+    return m_inFrame || (m_layer && m_layer->busy());
+}
+
 void QChartAbstractWidget::paintEvent(QPaintEvent*)
 {
+    runFrame(this, false);
+}
+
+void QChartAbstractWidget::runFrame(QPaintDevice* device, bool gl)
+{
+    if (structureLocked()) return;
+    validateBinding();
+    QScopedValueRollback<bool> frame(m_inFrame, true);
+    if (!m_layer) {
+        if (!gl) paintContents();
+        return;
+    }
+    QScopedValueRollback<bool> rendering(m_layer->m_rendering, true);
+    if (gl) renderLayersGL(device);
+    else paintContents();
+}
+
+void QChartAbstractWidget::paintContents()
+{
+    validateBinding();
     if (m_layoutDirty) {
         relayout();
     }
@@ -319,10 +330,10 @@ void QChartAbstractWidget::resizeEvent(QResizeEvent*)
 }
 
 // 4f：事件分发统一先过交互开关——关闭时鼠标事件零效果（不调用钩子）
-void QChartAbstractWidget::mousePressEvent(QMouseEvent* e)    { if (!m_interactionEnabled) return; onMousePress(e); }
-void QChartAbstractWidget::mouseMoveEvent(QMouseEvent* e)     { if (!m_interactionEnabled) return; onMouseMove(e); }
-void QChartAbstractWidget::mouseReleaseEvent(QMouseEvent* e)  { if (!m_interactionEnabled) return; onMouseRelease(e); }
-void QChartAbstractWidget::wheelEvent(QWheelEvent* e)         { if (!m_interactionEnabled) return; onWheel(e); }
+void QChartAbstractWidget::mousePressEvent(QMouseEvent* e)    { if (!m_interactionEnabled || !validateBinding()) return; onMousePress(e); }
+void QChartAbstractWidget::mouseMoveEvent(QMouseEvent* e)     { if (!m_interactionEnabled || !validateBinding()) return; onMouseMove(e); }
+void QChartAbstractWidget::mouseReleaseEvent(QMouseEvent* e)  { if (!m_interactionEnabled || !validateBinding()) return; onMouseRelease(e); }
+void QChartAbstractWidget::wheelEvent(QWheelEvent* e)         { if (!m_interactionEnabled || !validateBinding()) return; onWheel(e); }
 
 // ===== 外部内容 / 重绘调度 =====
 
@@ -333,6 +344,16 @@ void QChartAbstractWidget::drawExternalContent(QPainter&)
 
 void QChartAbstractWidget::scheduleRepaint()
 {
+    if (m_inFrame) {
+        if (!m_repaintQueued) {
+            m_repaintQueued = true;
+            QMetaObject::invokeMethod(this, [this] {
+                m_repaintQueued = false;
+                scheduleRepaint();
+            }, Qt::QueuedConnection);
+        }
+        return;
+    }
     if (m_renderBackend == RenderBackend::OpenGL && m_glHost && m_glHost->isVisible()) {
         // t74（①修复）：GL 模式下 plotArea **内**由 GL 宿主自绘，而 plotArea **外**的边框轴
         // （drawAtEdge）/标题由**外层 widget** 用 QPainter 画（见 paintEvent 的 GPU 分支）。
@@ -348,4 +369,121 @@ void QChartAbstractWidget::scheduleRepaint()
     } else {
         update();
     }
+}
+
+QRectF QChartAbstractWidget::calculatePlotArea() const
+{
+    QRectF area = QRectF(rect());
+    if (area.width() <= 0.0 || area.height() <= 0.0) return QRectF();
+
+    qreal l = m_marginLeft, t = m_marginTop, r = m_marginRight, b = m_marginBottom;
+    const QFont f = font();
+    // 边框轴 sizeHint 占用外边距（4a：维度无关钩子——二维层用 axisX/axisY，三维层用其自身轴绑定；
+    // 算术与迁移前内联逻辑逐字一致）
+    if (!axes().isEmpty())
+        m_layer->borderAxisSizeHint(f, l, t, r, b);
+
+    // 防止边距吞掉整个画布
+    const qreal minSide = 40.0;
+    if (l + r > area.width() - minSide) {
+        const qreal k = (area.width() - minSide) / (l + r);
+        l *= k; r *= k;
+    }
+    if (t + b > area.height() - minSide) {
+        const qreal k = (area.height() - minSide) / (t + b);
+        t *= k; b *= k;
+    }
+    return area.adjusted(l, t, -r, -b);
+}
+
+
+QList<QChartAxis*> QChartAbstractWidget::axes() const
+{
+    if (!m_layer || !m_layer->hasCompleteAxes()) return {};
+    return m_layer->boundAxes();
+}
+
+bool QChartAbstractWidget::validateBinding()
+{
+    if (!m_layer) return false;
+    bool owned = m_layer->parent() == this;
+    for (auto* axis : m_layer->boundAxes())
+        if (axis && axis->parent() != this) owned = false;
+    if (!owned) {
+        qWarning("Active layer or axis changed parent; detaching");
+        unsetLayer();
+        return false;
+    }
+    return m_layer->hasCompleteAxes();
+}
+
+void QChartAbstractWidget::detach(bool keepLayer)
+{
+    ++m_attachmentId;
+    for (const auto& connection : std::as_const(m_bindings)) disconnect(connection);
+    m_bindings.clear();
+    if (m_layer) {
+        m_layer->scheduleRepaint = {};
+        m_layer->setSceneProjection(nullptr);
+        m_layer->setScenePlotArea({});
+        if (keepLayer) {
+            m_layer->scene().axisSegments.clear();
+            m_layer->scene().seriesSegments.clear();
+        }
+    }
+    if (!keepLayer) m_layer.clear();
+    m_fitPending = false;
+    m_layoutDirty = true;
+}
+
+void QChartAbstractWidget::unsetLayer()
+{
+    if (structureLocked()) return qWarning("Cannot unset layer during rendering");
+    if (!m_layer) return;
+    endInteraction();
+    detach();
+    scheduleRepaint();
+}
+
+void QChartAbstractWidget::setLayer(QChartAbstractLayer* candidate)
+{
+    if (structureLocked() || (candidate && candidate->busy()))
+        return qWarning("Cannot set layer during rendering");
+    validateBinding();
+    if (!candidate) return qWarning("setLayer: null layer");
+    if (candidate->parent() != this || candidate->dimension() != dimension())
+        return qWarning("setLayer: incompatible dimension or parent");
+    if (!candidate->hasCompleteAxes())
+        return qWarning("setLayer: axes must be non-null and complete");
+    for (auto* axis : candidate->boundAxes())
+        if (axis->parent() != this) return qWarning("setLayer: axes must be children of this widget");
+    if (candidate == m_layer) return;
+    auto commit = prepareAttachment(candidate);
+    if (!commit) return qWarning("setLayer: incompatible interface or invalid initial view");
+
+    endInteraction();
+    detach();
+    m_layer = candidate;
+    m_fitPending = true;
+    candidate->scheduleRepaint = [this] { scheduleRepaint(); };
+    candidate->setSceneProjection(projection());
+    track(connect(candidate, &QObject::destroyed, this, [this] {
+        endInteraction();
+        detach();
+        scheduleRepaint();
+    }));
+    candidate->invalidateAll();
+    for (auto* axis : axes()) {
+        auto layout = [this] { m_layoutDirty = true; scheduleRepaint(); };
+        track(connect(axis, &QChartAxis::alignmentChanged, this, layout));
+        track(connect(axis, &QChartAxis::visibleChanged, this, layout));
+        track(connect(axis, &QObject::destroyed, this, [this, title = axis->title()] {
+            qWarning() << "QChartWidget: axis" << title << "destroyed while still registered/attached";
+            endInteraction();
+            detach(true);
+            scheduleRepaint();
+        }));
+    }
+    commit();
+    scheduleRepaint();
 }

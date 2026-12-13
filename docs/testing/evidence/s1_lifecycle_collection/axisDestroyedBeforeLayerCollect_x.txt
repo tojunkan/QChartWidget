@@ -1,0 +1,15 @@
+********* Start testing of TestObjectTeardown *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestObjectTeardown::initTestCase()
+QDEBUG : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestObjectTeardown::axisDestroyedBeforeLayerCollect(x)
+PASS   : TestObjectTeardown::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 3ms
+********* Finished testing of TestObjectTeardown *********

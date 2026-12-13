@@ -1,0 +1,21 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.dirty: [dirty] t=0ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.axis: setRange: -9 → 11
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectNullArguments(series) chart.dirty: [dirty] t=0ms layer: invalidateAxis()（axis 行置脏）
+INFO   : TestWidgetLifecycle::rejectNullArguments(series) Did not receive any message matching: "(?i).*(null|空).*"
+FAIL!  : TestWidgetLifecycle::rejectNullArguments(series) Not all expected messages were received
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 2 passed, 1 failed, 0 skipped, 0 blacklisted, 2ms
+********* Finished testing of TestWidgetLifecycle *********

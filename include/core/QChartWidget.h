@@ -1,8 +1,3 @@
-// QChartWidget.h —— 2D 图表控件（S0+批次 A：容器化首改）
-// 形态：纯容器（继承 QChartAbstractWidget）——持有唯一 2D Projection（unique_ptr）、
-// 唯一的 plotArea 由基类布局计算；layers/axes 便捷管理；viewRect/dataBounds 驱动链
-// 经广播/转发 API 作用到各 layer 的相机与轴。不含相机成员、buildScene、图例/导出/拾取/动画。
-// 旧成员/方法注释保留并标注“待 <阶段> 阶段恢复”。
 #ifndef QCHARTWIDGET_H
 #define QCHARTWIDGET_H
 #include <QList>
@@ -19,15 +14,6 @@ class QChartWidget : public QChartAbstractWidget {
 public:
     explicit QChartWidget(QWidget* parent = nullptr);
     ~QChartWidget() override;
-
-    // ===== 图层管理（单层：转发基类；2D 只接受 QChartLayer）=====
-    void addLayer(QChartAbstractLayer* layer);
-
-    // ===== 轴管理（轴在 QChartLayer 构造时传入、运行期不可更换）=====
-    // addAxis 只做三件事：登记（参与外边距计算）、连接 widget 侧信号、必要时同步相机窗口。
-    void addAxis(QChartAxis* a);
-    void removeAxis(QChartAxis* a);   // 已绑定的轴不允许移除（会 qWarning 并返回）
-    QList<QChartAxis*> axes() const { return m_axes; }
 
     // ===== Projection（容器唯一持有；访问器见 protected 基类覆写投影()）=====
     void setProjection(std::unique_ptr<QChartProjection> proj);
@@ -87,7 +73,6 @@ signals:
     // viewChanged()/seriesHovered(...) 待交互阶段恢复（相机变化经层相机 viewChanged 传播）
 
 protected:
-    QRectF calculatePlotArea() const override;   // margins + 各层边框轴 sizeHint 外边距
     void layoutAxes();                            // 计算 plotArea + 广播 plotAreaChanged + push 上下文
     /// 渲染前：只做内容指纹注入（视图变化由相机 viewChanged 驱动收集，不再靠指纹）。
     void onBeforePaint() override;
@@ -102,26 +87,23 @@ protected:
     const QChartAbstractProjection* projection() const override { return m_projection.get(); }
 
 private:
-    /// 注册一根轴：进 registry + 连范围/样式/布局信号 + destroyed 清理（addAxis 与 addLayer 采纳共用）
-    void registerAxis(QChartAxis* a);
+    Attachment prepareAttachment(QChartAbstractLayer*) override;
+    void endInteraction() override { m_panning = false; }
     /// 轴范围变化 → 算 viewRect 交给 layer（m_cameraTriggered 期间忽略：那是本类写轴引起的）
     void onAxisRangeChanged(qreal min, qreal max);
     /// 接 layer 的 viewChanged：computeDataBounds(viewRect) → 写轴（m_cameraTriggered 防回环）
     void updateAxes(const QRectF& viewRect);
-    bool isAxisAttached(QChartAxis* a) const;
     /// 唯一二维层（单层：m_layer 即二维层；非二维层时返回 nullptr）。
     QChartLayer* layer2D() const;
 
     std::unique_ptr<QChartProjection> m_projection;  // 唯一投影（2D；容器持有，默认 Cartesian）
     // 4b：m_dataBounds 成员已删除（范围由各轴持有；dataBounds() 按需从层/轴组装）
-    QList<QChartAxis*> m_axes;                        // 便捷轴列表（非持有；转发挂载到图层）
 
     // ===== 驱动防回环（唯一守卫）=====
     //  true 表示本类正在写轴（由相机 viewChanged 引起）→ onAxisRangeChanged 忽略本次 rangeChanged。
     bool m_cameraTriggered = false;
     bool m_panning = false;                           // 4f：左键拖动中
     QPointF m_lastPixel;                              // 4f：上次鼠标位置（widget 坐标）
-    bool m_tearingDown = false;                       // 析构期：轴 destroyed 处理器不告警/不重绘
 };
 
 #endif // QCHARTWIDGET_H

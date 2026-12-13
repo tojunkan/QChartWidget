@@ -4,7 +4,7 @@
 #include <QDebug>
 
 QChartSeries3D::QChartSeries3D(const QString& name, QObject* parent)
-    : QChartSeries(name, parent) {}
+    : QChartAbstractSeries(ChartDimension::D3, name, parent) {}
 
 // ===== 数据（双存储，design_phase3.md §9；API 语义与 Phase 2 完全一致）=====
 int QChartSeries3D::count() const {

@@ -88,7 +88,7 @@ QWidget* buildDemoLine3D() {
         const qreal th = T * i / segments;
         line->append(QDataPoint3D(1.0, th, H * th / T));
     }
-    layer->addSeries3D(line);
+    layer->addSeries(line);
     w->addLayer3D(layer);
     w->setProjection3D(std::make_unique<QChartCylindricalProjection3D>());   // 自动 fit
 

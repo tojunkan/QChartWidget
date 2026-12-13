@@ -1,0 +1,55 @@
+********* Start testing of TestObjectTeardown *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestObjectTeardown::initTestCase()
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=0ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=0ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=96ms widget: relayout -> plotArea 0,0 0x0 → 68,20 312x238
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=96ms layer: collect BEGIN axis=1 series=2 list=1
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=97ms   collectAxis: rebuilt=10 段
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=97ms layer: collect END axisSegs=10 seriesSegs=2 prims=12 (第 1 次)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=97ms   transform: 重算 12 段 / 跳过 0 段（valid）
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=97ms renderer: cull 全量 -> visible=12/12
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=100ms   transform: 重算 0 段 / 跳过 12 段（valid）
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=100ms renderer: cull 全量 -> visible=12/12
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=100ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=100ms layer: collect BEGIN axis=0 series=0 list=1
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=100ms layer: collect END axisSegs=10 seriesSegs=1 prims=11 (第 2 次)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=101ms   transform: 重算 0 段 / 跳过 11 段（valid）
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=101ms renderer: cull 全量 -> visible=11/11
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=101ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestObjectTeardown::seriesDestroyedWithPendingPaint() chart.dirty: [dirty] t=101ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestObjectTeardown::seriesDestroyedWithPendingPaint()
+PASS   : TestObjectTeardown::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 104ms
+********* Finished testing of TestObjectTeardown *********

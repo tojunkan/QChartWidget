@@ -283,9 +283,9 @@ QWidget* buildDemoAxis(DemoBackend backend)
         radial->setColor(Qt::black);
         auto* layer = new QChartLayer(angle, radial, w);
         layer->setGridVisible(true);
-        w->addAxis(angle);
-        w->addAxis(radial);
-        w->addLayer(layer);
+
+
+        w->setLayer(layer);
         applyBackend(w, backend);
         w->setWindowTitle(QStringLiteral("demo_axis polar [%1]")
                           .arg(backend == DemoBackend::Gl ? "gl" : "cpu"));
@@ -306,9 +306,9 @@ QWidget* buildDemoAxis(DemoBackend backend)
 
     auto* layer = new QChartLayer(x, y, w);     // QObject 子，基类容器非持有
     layer->setGridVisible(true);
-    w->addAxis(x);
-    w->addAxis(y);
-    w->addLayer(layer);                   // 便捷轴挂到首层（边框轴由外层 drawAtEdge 绘制）
+
+
+    w->setLayer(layer);                   // 便捷轴挂到首层（边框轴由外层 drawAtEdge 绘制）
 
     applyBackend(w, backend);
     w->setWindowTitle(QStringLiteral("demo_axis [%1]")
@@ -341,9 +341,9 @@ QWidget* buildDemoScatter(DemoBackend backend)
 
     auto* layer = new QChartLayer(x, y, w);
     layer->setGridVisible(true);
-    w->addAxis(x);
-    w->addAxis(y);
-    w->addLayer(layer);
+
+
+    w->setLayer(layer);
 
     // 数据：θ∈[0,360) + r 螺旋（同一份数据；Cartesian 下是斜带，polar 下是螺旋）
     auto* series = new QScatterSeries(QStringLiteral("scatter"), w);
@@ -369,10 +369,9 @@ QWidget* buildDemoScatter(DemoBackend backend)
 QWidget* buildDemoScatter3D(DemoBackend backend)
 {
     // 投影实例须覆盖窗口生命周期（demo 进程单次运行，静态持有即可）
-    static QCartesianProjection3D s_cart;
 
     auto* w3 = new QChartWidget3D;
-    w3->setProjection3D(&s_cart);
+    w3->setProjection3D(std::make_unique<QCartesianProjection3D>());
     w3->setGridMode3D(gridModeFromParam());   // box|faceline|lattice（CLI token / QCHART_DEMO_3D_GRID）
     w3->setDataBounds3D(QCube(QVector3D(-3, -3, -3), QVector3D(3, 3, 3)));
 
@@ -390,7 +389,7 @@ QWidget* buildDemoScatter3D(DemoBackend backend)
                        rad * rho * std::sin(theta),
                        rad * u);
     }
-    w3->layer3D()->addSeries3D(series);
+    w3->layer3D()->addSeries(series);
 
     applyBackend(w3, backend);
     w3->setWindowTitle(QStringLiteral("demo_scatter3d [%1|%2]")
@@ -422,9 +421,9 @@ QWidget* buildDemoLine(DemoBackend backend)
 
     auto* layer = new QChartLayer(x, y, w);
     layer->setGridVisible(true);
-    w->addAxis(x);
-    w->addAxis(y);
-    w->addLayer(layer);
+
+
+    w->setLayer(layer);
 
     // ① y = 1/x 双分支 + 中间 NaN：演示"同一系列、NaN 断线"
     auto* hyperbola = new QLineSeries(QStringLiteral("1/x"), w);
@@ -515,16 +514,11 @@ QWidget* buildDemoLine3D(DemoBackend backend)
     const Proj3D projKind = projection3DFromParam();
 
     // 投影实例须覆盖窗口生命周期（demo 进程单次运行，静态持有即可）
-    static QCartesianProjection3D s_cart;
-    static QSphericalProjection3D s_sph;
-    static QCylindricalProjection3D s_cyl;
-    const QChartProjection3D* proj =
-        (projKind == Proj3D::Spherical)     ? static_cast<const QChartProjection3D*>(&s_sph)
-      : (projKind == Proj3D::Cylindrical)   ? static_cast<const QChartProjection3D*>(&s_cyl)
-      :                                       static_cast<const QChartProjection3D*>(&s_cart);
+
 
     auto* w3 = new QChartWidget3D;
-    w3->setProjection3D(proj);
+    if (projKind == Proj3D::Spherical) w3->setProjection3D(std::make_unique<QSphericalProjection3D>());
+    else if (projKind == Proj3D::Cylindrical) w3->setProjection3D(std::make_unique<QCylindricalProjection3D>());
     w3->setGridMode3D(gridModeFromParam());
 
     auto* series = new QChartLineSeries3D(QStringLiteral("spiral"), w3);
@@ -554,7 +548,7 @@ QWidget* buildDemoLine3D(DemoBackend backend)
             series->append(2.2 * std::cos(t), 2.2 * std::sin(t), 2.5 * std::sin(t * 0.5));
         }
     }
-    w3->layer3D()->addSeries3D(series);
+    w3->layer3D()->addSeries(series);
 
     // ===== 脏变量验证钩子（QCHART_DEMO_DIRTY=1 时启用）=====
     // 第 60 秒续写 60 个螺旋点（延伸线段，仍落在 dataBounds 内），观察 dataDirty 是否驱动全链更新。
@@ -587,10 +581,10 @@ QWidget* buildDemoLine3D(DemoBackend backend)
         // 切换前基准快照（不切换，只抓图）
         scheduleSwitch(w3, 28000, QStringLiteral("3d_28s_baseline"), []() {});
         scheduleSwitch(w3, 30000, QStringLiteral("3d_30s_cylindrical"), [w3]() {
-            w3->setProjection3D(&s_cyl);
+            w3->setProjection3D(std::make_unique<QCylindricalProjection3D>());
         });
         scheduleSwitch(w3, 45000, QStringLiteral("3d_45s_spherical"), [w3]() {
-            w3->setProjection3D(&s_sph);
+            w3->setProjection3D(std::make_unique<QSphericalProjection3D>());
         });
     }
 
@@ -625,9 +619,9 @@ QWidget* buildDemoPolygon(DemoBackend backend)
 
     auto* layer = new QChartLayer(x, y, w);
     layer->setGridVisible(true);
-    w->addAxis(x);
-    w->addAxis(y);
-    w->addLayer(layer);
+
+
+    w->setLayer(layer);
 
     // ① 五角星（凹多边形 → 耳切）+ 闭合描边
     auto* star = new QPolygonSeries(QStringLiteral("star"), w);
@@ -685,9 +679,9 @@ QWidget* buildDemoBar(DemoBackend backend)
 
     auto* layer = new QChartLayer(x, y, w);
     layer->setGridVisible(true);
-    w->addAxis(x);
-    w->addAxis(y);
-    w->addLayer(layer);
+
+
+    w->setLayer(layer);
 
     // 10 根柱，值有正有负（基线 y=0）
     auto* bars = new QBarSeries(QStringLiteral("bars"), w);
@@ -713,12 +707,9 @@ QWidget* buildDemoBar(DemoBackend backend)
 // ===== 3D 曲面：z = 1.5·sin(x)·cos(y) 的网格（纯色剪影，方案 A）=====
 QWidget* buildDemoSurface3D(DemoBackend backend)
 {
-    static QCartesianProjection3D s_cart;
-    static QCylindricalProjection3D s_cyl;
-    static QSphericalProjection3D s_sph;
 
     auto* w3 = new QChartWidget3D;
-    w3->setProjection3D(&s_cart);
+    w3->setProjection3D(std::make_unique<QCartesianProjection3D>());
     w3->setGridMode3D(gridModeFromParam());
     w3->setDataBounds3D(QCube(QVector3D(-3, -3, -2), QVector3D(3, 3, 2)));
 
@@ -739,7 +730,7 @@ QWidget* buildDemoSurface3D(DemoBackend backend)
     surface->setGrid(R, C, pts);
     // 演示"网格连线"作为曲面的辅助显示（RenderMode 默认是 Surface，画面与以前完全一致）
     surface->setRenderMode(QChartSurfaceSeries::RenderMode::SurfaceWithGrid);
-    w3->layer3D()->addSeries3D(surface);
+    w3->layer3D()->addSeries(surface);
 
     applyBackend(w3, backend);
     w3->setWindowTitle(QStringLiteral("demo_surface3d [%1|%2]")
@@ -754,10 +745,10 @@ QWidget* buildDemoSurface3D(DemoBackend backend)
         const QString bk = (backend == DemoBackend::Gl) ? QStringLiteral("gl") : QStringLiteral("cpu");
         scheduleSwitch(w3, 28000, QStringLiteral("surf_%1_28s_baseline_cartesian").arg(bk), []() {});
         scheduleSwitch(w3, 30000, QStringLiteral("surf_%1_30s_cylindrical").arg(bk), [w3, bk]() {
-            w3->setProjection3D(&s_cyl);
+            w3->setProjection3D(std::make_unique<QCylindricalProjection3D>());
         });
         scheduleSwitch(w3, 45000, QStringLiteral("surf_%1_45s_spherical").arg(bk), [w3, bk]() {
-            w3->setProjection3D(&s_sph);
+            w3->setProjection3D(std::make_unique<QSphericalProjection3D>());
         });
     }
     // ===== QCHART_DEMO_ZOOM=1：放大前后各抓一张 =====
@@ -794,18 +785,13 @@ QWidget* buildDemoAxis3D(DemoBackend backend)
     const Proj3D projKind = projection3DFromParam();
 
     // 投影实例须覆盖窗口生命周期（demo 进程单次运行，静态持有即可）
-    static QCartesianProjection3D s_cart;
-    static QSphericalProjection3D s_sph;
-    static QCylindricalProjection3D s_cyl;
-    const QChartProjection3D* proj =
-        (projKind == Proj3D::Spherical)     ? static_cast<const QChartProjection3D*>(&s_sph)
-      : (projKind == Proj3D::Cylindrical)   ? static_cast<const QChartProjection3D*>(&s_cyl)
-      :                                       static_cast<const QChartProjection3D*>(&s_cart);
+
 
     const QChartLayer3D::GridMode mode = gridModeFromParam();
 
     auto* w3 = new QChartWidget3D;
-    w3->setProjection3D(proj);
+    if (projKind == Proj3D::Spherical) w3->setProjection3D(std::make_unique<QSphericalProjection3D>());
+    else if (projKind == Proj3D::Cylindrical) w3->setProjection3D(std::make_unique<QCylindricalProjection3D>());
     w3->setGridMode3D(mode);                                        // 转发 layer3D（Box 仅直角投影，否则回退）
 
     // 各坐标系按 Numeric 语义设域盒（统一约定：**面外方向是最后一维**；球：(θ,φ,r)；柱：(r,θ,z)）

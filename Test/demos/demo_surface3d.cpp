@@ -157,13 +157,13 @@ QWidget* buildDemoSurface3D() {
     auto* surface = new QChartSurfaceSeries("曲面", layer3);
     surface->setParametricGrid(64, 64, 0, 360, -90, 90);   // (u,v) 网格
     surface->setColor(QColor("#1E88E5"));
-    layer3->addSeries3D(surface);
+    layer3->addSeries(surface);
 
     auto* marker3 = new QChartScatterSeries3D("高亮(3D)", layer3);   // 只收不发
     marker3->setMarkerSize(8.0);
     marker3->setColor(QColor("#FFEB3B"));
     marker3->setObjectName("marker3d");
-    layer3->addSeries3D(marker3);
+    layer3->addSeries(marker3);
 
     w3->addLayer3D(layer3);
     w3->setProjection3D(makeSphereProjection());   // 默认球面 + 自动 fit

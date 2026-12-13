@@ -1,0 +1,18 @@
+********* Start testing of TestObjectTeardown *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestObjectTeardown::initTestCase()
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.axis: setRange: -10 → 10
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QWARN  : TestObjectTeardown::reparentWhileAttached(layer) Active layer or axis changed parent; detaching
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.dirty: [dirty] t=90ms widget: relayout -> plotArea 0,0 0x0 → 20,20 360x260
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.dirty: [dirty] t=90ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestObjectTeardown::reparentWhileAttached(layer) chart.dirty: [dirty] t=90ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestObjectTeardown::reparentWhileAttached(layer)
+PASS   : TestObjectTeardown::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 93ms
+********* Finished testing of TestObjectTeardown *********

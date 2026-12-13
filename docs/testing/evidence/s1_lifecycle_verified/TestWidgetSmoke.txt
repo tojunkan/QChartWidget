@@ -1,0 +1,118 @@
+********* Start testing of TestWidgetSmoke *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestWidgetSmoke::initTestCase()
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=79ms widget: relayout -> plotArea 0,0 0x0 → 68,20 312x238
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.camera: fitViewRectToPlotArea: viewRect QRectF(-10,-10 20x20) plotArea QRectF(68,20 312x238) newW 22.8991 newH 17.4679 fitMode 3 strategy 0 scale 1
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: setRange: -11.4496 → 11.4496
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=79ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=79ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: setRange: -8.73396 → 8.73396
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=79ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=79ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=80ms   collectAxis: rebuilt=10 段
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=80ms   transform: 重算 10 段 / 跳过 0 段（valid）
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=80ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=82ms   transform: 重算 0 段 / 跳过 10 段（valid）
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=82ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=83ms   transform: 重算 0 段 / 跳过 10 段（valid）
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=83ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -11.4496 , 11.4496 ] step= 5  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.axis.value: tickValues: [ -8.73396 , 8.73396 ] step= 3  count= 5
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=88ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::cpuContainerRenders() chart.dirty: [dirty] t=88ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestWidgetSmoke::cpuContainerRenders()
+QDEBUG : TestWidgetSmoke::projectionRoundTrip() chart.dirty: [dirty] t=88ms   transform: 重算 1 段 / 跳过 0 段（valid）
+QDEBUG : TestWidgetSmoke::projectionRoundTrip() chart.dirty: [dirty] t=89ms   transform: 重算 1 段 / 跳过 0 段（valid）
+QDEBUG : TestWidgetSmoke::projectionRoundTrip() chart.dirty: [dirty] t=89ms   transform: 重算 1 段 / 跳过 0 段（valid）
+PASS   : TestWidgetSmoke::projectionRoundTrip()
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: setRange: -1 → 1
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: setRange: -1 → 1
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=89ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=89ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=89ms widget: resizeEvent 控件 200x150 -> m_layoutDirty
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=90ms widget: relayout -> plotArea 0,0 0x0 → 68,20 112x88
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.camera: fitViewRectToPlotArea: viewRect QRectF(-1,-1 2x2) plotArea QRectF(68,20 112x88) newW 2.2563 newH 1.77281 fitMode 3 strategy 0 scale 1
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: setRange: -1.12815 → 1.12815
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=90ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=90ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: setRange: -0.886405 → 0.886405
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=90ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=90ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=91ms   collectAxis: rebuilt=10 段
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=91ms   transform: 重算 10 段 / 跳过 0 段（valid）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=91ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: drawAtEdge: axis line QPointF(68,108) → QPointF(180,108)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,108)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=92ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=92ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=92ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=92ms layer: invalidateSeries()（该系列行置脏）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=92ms   transform: 重算 0 段 / 跳过 10 段（valid）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=92ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: drawAtEdge: axis line QPointF(68,108) → QPointF(180,108)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,108)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=92ms   transform: 重算 0 段 / 跳过 10 段（valid）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=92ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: drawAtEdge: axis line QPointF(68,108) → QPointF(180,108)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,108)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=154ms   transform: 重算 0 段 / 跳过 10 段（valid）
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.dirty: [dirty] t=154ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: drawAtEdge: axis line QPointF(68,108) → QPointF(180,108)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -1.12815 , 1.12815 ] step= 0.5  count= 5
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,108)
+QDEBUG : TestWidgetSmoke::deferredInvalidation() chart.axis.value: tickValues: [ -0.886405 , 0.886405 ] step= 0.4  count= 5
+PASS   : TestWidgetSmoke::deferredInvalidation()
+PASS   : TestWidgetSmoke::cleanupTestCase()
+Totals: 5 passed, 0 failed, 0 skipped, 0 blacklisted, 157ms
+********* Finished testing of TestWidgetSmoke *********

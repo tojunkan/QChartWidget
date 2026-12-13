@@ -93,7 +93,7 @@ QWidget* buildDemoScatter3D() {
         const qreal v = qRadiansToDegrees(qAsin(2.0 * rng->generateDouble() - 1.0)); // φ（球面均匀）
         scatter->append(QDataPoint3D(1.0, u, v));
     }
-    layer->addSeries3D(scatter);
+    layer->addSeries(scatter);
     w->addLayer3D(layer);
 
     w->setProjection3D(std::make_unique<QChartSphericalProjection3D>());   // 默认球面 + 自动 fit

@@ -47,7 +47,7 @@ namespace {
             series->append(-3, seriesY, 0);
             series->append(3, seriesY, 0);
             series->setColor(Qt::red);
-            layer.addSeries3D(series);
+            layer.addSeries(series);
 
             cam.setProjectionMode(QChartCamera3D::ProjectionMode::Orthographic);
             cam.setViewCube(QChartWorldBox{ QVector3D(-5, -5, -1), QVector3D(5, 5, 1) });
@@ -123,7 +123,7 @@ void TestQOpenGLRenderer::batch_structure() {
     scat->append(0, 0, 0);
     scat->setMarkerSize(6.5);
     scat->setColor(Qt::blue);
-    fx.layer.addSeries3D(scat);
+    fx.layer.addSeries(scat);
 
     fx.requireExposed();
     fx.w.makeCurrent();

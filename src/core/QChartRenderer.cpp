@@ -155,6 +155,7 @@ QVector3D qchartGroupTailAnchorCartesian(const QChartPrimitive& p)
         return p.cartVerts.isEmpty() ? p.cartA : p.cartVerts.last();
     case QChartPrimitive::Type::Rect:
     case QChartPrimitive::Type::Ellipse:
+        if (p.cartType == QChartPrimitive::Type::Polygon) return p.cartA;
         return QVector3D(static_cast<float>(p.cartRect.center().x()),
                          static_cast<float>(p.cartRect.center().y()), 0.0f);
     }

@@ -37,8 +37,8 @@
 /// 段：一个生产者一次性产出的一批图元 + 标签（更新与重建的原子单位）。
 struct QChartSegment
 {
-    /// 归属：QChartAxis 或 QChartSeries（非拥有指针；生命周期由使用方保证）。
-    /// 消费方用 qobject_cast<QChartSeries*> 区分：非空 = 可拾取的系列，
+    /// 归属：QChartAxis 或 QChartAbstractSeries（非拥有指针；生命周期由使用方保证）。
+    /// 消费方用 qobject_cast<QChartAbstractSeries*> 区分：非空 = 可拾取的系列，
     /// 空或转不成系列 = 装饰（轴 / 网格 / 盒边）。
     QObject* owner = nullptr;
 

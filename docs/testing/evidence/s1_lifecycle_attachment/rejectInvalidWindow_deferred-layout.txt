@@ -1,0 +1,44 @@
+********* Start testing of TestWidgetLifecycle *********
+Config: Using QtTest library 6.11.0, Qt 6.11.0 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : TestWidgetLifecycle::initTestCase()
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignBottom)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis: QChartAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: QValueAxis created, alignment: QFlags<Qt::AlignmentFlag>(AlignLeft|AlignLeading)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis: setRange: -10 → 10
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=0ms widget: resizeEvent 控件 400x300 -> m_layoutDirty
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=95ms widget: relayout -> plotArea 0,0 0x0 → 68,20 312x238
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=96ms layer: collect BEGIN axis=1 series=0 list=1
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=96ms   collectAxis: rebuilt=10 段
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=96ms layer: collect END axisSegs=10 seriesSegs=0 prims=10 (第 1 次)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=96ms   transform: 重算 10 段 / 跳过 0 段（valid）
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=96ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=99ms   transform: 重算 0 段 / 跳过 10 段（valid）
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=99ms renderer: cull 全量 -> visible=10/10
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis: drawAtEdge: axis line QPointF(68,258) → QPointF(380,258)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis: drawAtEdge: axis line QPointF(68,20) → QPointF(68,258)
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.axis.value: tickValues: [ -10 , 10 ] step= 4  count= 5
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=100ms layer: invalidateAxis()（axis 行置脏）
+QDEBUG : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout) chart.dirty: [dirty] t=100ms layer: invalidateAxis()（axis 行置脏）
+PASS   : TestWidgetLifecycle::rejectInvalidWindow(deferred-layout)
+PASS   : TestWidgetLifecycle::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 103ms
+********* Finished testing of TestWidgetLifecycle *********

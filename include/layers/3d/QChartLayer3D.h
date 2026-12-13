@@ -13,7 +13,8 @@
 #include <memory>
 #include <optional>
 
-class QChartAxis;
+#include "QChartAxis.h"
+#include <QPointer>
 class QChartProjection3D;
 class QChartSurfaceSeries;
 class QChartTextLabel;
@@ -54,13 +55,10 @@ public:
     std::optional<QColor> gridColorOverride() const { return m_gridColorOverride; }
 
     // 3D 系列管理
-    void addSeries3D(QChartSeries3D* s);
-    void removeSeries3D(QChartSeries3D* s);
-    QList<QChartSeries3D*> series3DList() const { return m_series3D; }
 
     // 3D 投影（仅用于系列的世界缓存和采样提示）
     void setProjection3D(const QChartProjection3D* proj);
-    const QChartProjection3D* projection3D() const { return m_projection3D; }
+    const QChartProjection3D* projection3D() const;
 
     // 轴参照系编排器
     QChartAxes3D* axes3D() { return m_axes3D.get(); }
@@ -85,8 +83,8 @@ public:
     bool hasValidDataBounds() const;
 
     // 图元收集（纯 Numeric，无投影）
+    QList<QChartAxis*> boundAxes() const override { return {axisX(), axisY(), axisZ()}; }
     void collectAxisPrimitives() override;             // 只重建轴段（脏表 axis 行驱动）
-    void collectSeriesPrimitives() override;           // 只重建脏系列段 + 按系列顺序归并
     void recomputeDataBounds() override;               // 4a：与迁移前继承的二维空默认一致（空实现）
     /// 4a：边框轴外边距占用（用本层 axisX/axisY；算术与迁移前经二维层继承的实现逐字一致）
     void borderAxisSizeHint(const QFont& font, qreal& left, qreal& top,
@@ -113,11 +111,10 @@ signals:
 protected:
     // 系列脏标记挂钩
 
-    QChartAxis* m_axisX = nullptr;   // 4a：三维层自持（原从二维层继承）
-    QChartAxis* m_axisY = nullptr;
-    QChartAxis* m_axisZ = nullptr;
-    QList<QChartSeries3D*> m_series3D;
-    const QChartProjection3D* m_projection3D = nullptr;
+    QPointer<QChartAxis> m_axisX = nullptr;   // 4a：三维层自持（原从二维层继承）
+    QPointer<QChartAxis> m_axisY = nullptr;
+    QPointer<QChartAxis> m_axisZ = nullptr;
+
     QChartCamera3D m_camera3D;
     bool m_rangeTriggered = false;   // setViewCube 期间为 true → 不转发 viewChanged（防回环）
     // m_scene 由抽象层提供（4a：原 m_scene3D 并入）

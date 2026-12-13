@@ -53,7 +53,7 @@ set(QCHART_SOURCES
     # projection：2D 投影族（3D 投影族为 header-only，随头文件引入即可；插值投影有 .cpp）
     src/projection/QInterpolatedProjection.cpp
     # series：2D 系列（散点/折线/多边形/柱状）+ 3D 系列（散点/折线/曲面）
-    src/series/QChartSeries.cpp
+    src/series/QChartAbstractSeries.cpp
     src/series/2d/QXYSeries.cpp
     src/series/2d/QScatterSeries.cpp
     src/series/2d/QLineSeries.cpp
@@ -103,6 +103,8 @@ set(QCHART_HEADERS
     include/utils/QDataPoint3D.h
     include/utils/QDataRect.h
     include/utils/ProjectionToolKit.h
+    include/core/ChartDimension.h
+    include/series/QChartAbstractSeries.h
     include/series/QChartSeries.h
     include/series/2d/QXYSeries.h
     include/series/2d/QScatterSeries.h
