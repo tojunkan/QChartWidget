@@ -2,7 +2,7 @@
 
 ## 1. 类概述
 
-**目标参考 · 库内部类**　模块 `widgets`，目标文件 `GlPlotWidget.h`、`GlPlotWidget.cpp`。继承 `QOpenGLWidget`，由 [QChartAbstractWidget](QChartAbstractWidget.md) 专用，不提供第三方构造或继承入口。[现有定义](../../src/core/QChartAbstractWidget.cpp#L31)位于父控件实现文件中。
+**目标参考 · 库内部类**　模块 `widgets`，内部头文件 [GlPlotWidget.h](../../src/widgets/GlPlotWidget.h)，实现 [GlPlotWidget.cpp](../../src/widgets/GlPlotWidget.cpp)。继承 `QOpenGLWidget`，由 [QChartAbstractWidget](QChartAbstractWidget.md) 专用，不提供第三方构造或继承入口。类声明为 `final`。
 
 GlPlotWidget 是与绘图区对齐的 OpenGL 子控件。它提供绘制设备、准备视口和清屏，渲染器解释 Scene 并提交几何。轴的数据翻译、布局计算和图层选择仍由各自的对象负责。
 
@@ -38,7 +38,7 @@ void useOpenGL(QChartAbstractWidget& chart, bool enabled)
 
 | 成员 | 有效期与用途 |
 |---|---|
-| `QChartAbstractWidget* m_owner` | 构造时记录非空父控件，借用至宿主退出。只在有效绘制回调中访问父控件帧入口 |
+| `QChartAbstractWidget* const m_owner` | 构造时记录非空父控件，借用至宿主退出。只在有效绘制回调中访问父控件帧入口 |
 | `bool m_ready = false` | `initializeGL()` 后允许进入绘制。每次使用仍要取得当前上下文支持的函数表 |
 
 父控件持有宿主，布局只借用它。渲染器和活动层不归宿主管理。父控件授予友元权限以便进入统一的 `runFrame()`，无需将帧入口公开。
@@ -89,8 +89,10 @@ void useOpenGL(QChartAbstractWidget& chart, bool enabled)
 
 ## 7. 相关文档
 
-[布局和宿主几何](../layouts/QChartLayout.md) · [父控件帧调度](QChartAbstractWidget.md) · [标签合成实现](../../src/core/QOpenGLChartRenderer.cpp#L215) · [S1 GL 用例](../../Test/unit/tests/lifecycle/test_gl_host_lifecycle.cpp)
+[布局和宿主几何](../layouts/QChartLayout.md) · [父控件帧调度](QChartAbstractWidget.md) · [标签合成实现](../../src/renderers/QOpenGLChartRenderer.cpp#L215) · [S1 GL 用例](../../Test/unit/tests/lifecycle/test_gl_host_lifecycle.cpp)
 
-## 8. 实现差异与验收（临时）
+## 8. 待讨论的问题
 
-独立文件和封闭继承尚未落地，类名保持 `GlPlotWidget`。当前清屏为不透明白色，若支持可配置底色，应验证与父控件主题一致。保留透明 QImage 合成路径，直接在宿主上混合绘制文字仍待验证。除 W10、W11、W15、W33 外，还需分别验证非零边距、不同 DPR、隐藏后显示与空层清屏。
+**文字合成。** 当前透明 QImage 便于独立检查文字和坐标。直接在宿主混合绘制可减少中间图像开销，但必须验证 GL 状态、裁剪、不同 DPR 与文字可见性，再决定是否更换路径。
+
+**绘图区底色。** 当前以不透明白色清屏，可避免父背景透出。若跟随父控件主题，需要规定带透明度的颜色如何合成，并检查空层与切换后端时的底色一致性。

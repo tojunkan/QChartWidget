@@ -48,5 +48,5 @@ None.（QObject）
 | `colorChanged` | 颜色变化（override/主题/清除）。 | — | `QChartWidget`（连线 → invalidateForeground） | `QChartWidget` |
 
 Notes:
-- Connected slots 实测：QChartWidget::addLayer 的 seriesAdded 槽内 connect（src/core/QChartWidget.cpp:84-87）——系列属性变化统一触发前景重绘。
+- Connected slots 实测：QChartWidget::addLayer 的 seriesAdded 槽内 connect（src/widgets/QChartWidget.cpp:84-87）——系列属性变化统一触发前景重绘。
 - 3D 系列 dataChanged 另连 QChartLayer3D（worldCache 置脏），见 QChartSeries3D.md。

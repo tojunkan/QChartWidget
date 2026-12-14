@@ -43,6 +43,6 @@ QChartWidget::fitViewRectToPlotArea / setViewRect / setDataRangeDim0/1
 
 ## 关联
 
-- Called By：QChartWidget（fit/反算，src/core/QChartWidget.cpp:191/215/227/239）。
+- Called By：QChartWidget（fit/反算，src/widgets/QChartWidget.cpp:191/215/227/239）。
 - 同构：QFunctionalProjection::computeDataBounds 的 32×32 采样 fallback（无跨 0° 特殊逻辑——功能性投影无角度环绕语义）。
 - 相关决策：design_notes §viewRect 与 dataBounds（包络互转职责）。

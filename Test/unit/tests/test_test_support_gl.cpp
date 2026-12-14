@@ -12,6 +12,8 @@
 #include "Events.h"
 #include "Fixtures.h"
 #include "GL.h"
+#include "../../support/WidgetAccess.h"
+#include "QChartPlotAreaLayout.h"
 
 using namespace qchart_test;
 
@@ -141,4 +143,38 @@ void TestSupportGL::glHostProbe()
     QCOMPARE(probe.fboSize(),
              QSize(qRound(probe.host()->width() * probe.dpr()),
                    qRound(probe.host()->height() * probe.dpr())));
+}
+
+void TestSupportGL::hostLayout()
+{
+    if (!requireGL()) QSKIP("no GL 4.3 Core context");
+    WidgetFixture fixture(QSize(720, 540));
+    auto& chart = *fixture.chartWidget();
+    auto* layout = WidgetAccess::plotAreaLayout(chart);
+    QVERIFY(layout && !layout->host());
+    chart.setRenderBackend(QChartAbstractWidget::RenderBackend::OpenGL);
+    chart.show();
+    GlHostProbe probe(&chart);
+    QVERIFY(probe.waitReady(2000));
+    QPointer<QWidget> host = probe.host();
+    QVERIFY(host && layout->host() == host);
+    QTRY_VERIFY(chart.plotArea().isValid());
+    QTRY_COMPARE(host->geometry(), chart.plotArea().toRect());
+
+    const auto old = host->geometry();
+    chart.setMargins(40, 32, 20, 20);
+    WidgetAccess::relayout(chart);
+    QVERIFY(chart.plotArea().toRect() != old);
+    QCOMPARE(host->geometry(), old);
+    QTRY_COMPARE(host->geometry(), chart.plotArea().toRect());
+
+    layout->resetCounters();
+    for (int i = 0; i < 3; ++i) {
+        WidgetAccess::relayout(chart);
+        layout->activate();
+    }
+    QCOMPARE(layout->applyCount(), 0);
+    QVERIFY(layout->skipCount() > 0);
+    chart.setRenderBackend(QChartAbstractWidget::RenderBackend::QPainter);
+    QVERIFY(!host && !layout->host());
 }

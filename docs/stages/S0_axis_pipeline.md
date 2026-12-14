@@ -24,7 +24,7 @@
 | 模块 | 文件 |
 | :--- | :--- |
 | axes | `src/axes/QChartAxis.cpp`、`src/axes/2d/QValueAxis.cpp`、`src/axes/2d/QLogAxis.cpp`、`src/axes/2d/QDateTimeAxis.cpp`、`src/axes/2d/QBarCategoryAxis.cpp` |
-| core | `src/core/QChartCamera.cpp`、`src/core/QChartRenderer.cpp`、`src/core/QPainterChartRenderer.cpp`、`src/core/QOpenGLChartRenderer.cpp`、`src/core/QChartGL.cpp` |
+| core | `src/cameras/QChartCamera.cpp`、`src/renderers/QChartRenderer.cpp`、`src/renderers/QPainterChartRenderer.cpp`、`src/renderers/QOpenGLChartRenderer.cpp`、`src/renderers/QChartGL.cpp` |
 | layers | `src/layers/QChartLayer.cpp` |
 | projection | `src/projection/QInterpolatedProjection.cpp`（2D 投影族其余为 header-only） |
 
@@ -53,14 +53,14 @@ GL 环境记录：`platform=wayland vendor=Mesa renderer=llvmpipe (LLVM 20.1.2, 
 | :--- | :--- | :--- | :--- |
 | R1 | `src/axes/QChartAxis.cpp` | drawAtPosition 定义重复默认参数（头已声明） | 删除 cpp 侧 `=72/=true` |
 | R2 | `src/axes/QChartAxis.cpp` | 轴标签以 sourceId=-1/refPrimitiveId=-1 自由标签提交，两后端 cull 均判不可见 | 标签绑定本刻度中心点图元（`refPrimitiveId = centerIdx`） |
-| R3 | `include/core/QChartHitTester.h` | PickRecord::layer 引用已删的 QChartPrimitive::Layer | 注释字段并标注“拾取后置” |
+| R3 | `include/hittest/QChartHitTester.h` | PickRecord::layer 引用已删的 QChartPrimitive::Layer | 注释字段并标注“拾取后置” |
 | R4 | `QPainterChartRenderer`（.h/.cpp） | QCube include 缺失 / drawLabels 声明未定义 / 3D 分支引未入 S0 的 QChartCamera3D typeinfo+moc 致链接失败 | 补 include；实现 drawLabels/drawLabels2D；3D 分支 `#if 0` 后置（代码保留，待 3D 阶段恢复）；QCube 引用随 3D 恢复 |
 | R5 | `QPainterChartRenderer.cpp`（F1，t3） | cullAndResolveLabels 对 sourceId=-1 图元 `lastVisibleIndex[-1]` 越界写（UB） | 加 `0≤sourceId<size` 守卫 |
 | R6 | `QPainterChartRenderer.cpp` | 零面积 AABB（水平/垂直轴脊）`QRectF::intersects` 返回 false 致整条轴脊被误裁 | 退化盒微扩 1e-6 后判交 |
 | R7 | `QOpenGLChartRenderer.cpp` | 4 个 narrowing warning | float 显式转换 |
 | R8 | `QOpenGLChartRenderer.cpp` | GL drawLabels 用零尺寸 rect drawText，不产生文字 | 改走共享 `QChartRenderer::drawLabel` |
 | R9 | `QOpenGLChartRenderer.cpp`（F2，t3） | 未 `glEnable(GL_PROGRAM_POINT_SIZE)` → GL Point（轴刻度 7 点）不可见 | 绘制前 enable、Point pass 后 disable |
-| R10 | `src/core/QChartGL.cpp` | glslToCartesian() 为表达式，shader 模板按语句注入且未定义 `num` → GLSL 编译失败 | 注入 `vec3 num = a_pos; vec3 cart = <expr>;`（空投影回退 `num`） |
+| R10 | `src/renderers/QChartGL.cpp` | glslToCartesian() 为表达式，shader 模板按语句注入且未定义 `num` → GLSL 编译失败 | 注入 `vec3 num = a_pos; vec3 cart = <expr>;`（空投影回退 `num`） |
 | R11 | `QChartLayer`（.h/.cpp） | series/hitTest/Widget 注入依赖未入 S0 的 QChartSeries.cpp/QChartAbstractWidget | 注释保留（非删除），随 Series/Widget 阶段恢复；connect 指针语法修复；去未用局部变量 |
 | R12 | `src/projection/QInterpolatedProjection.cpp` | logProjection 类别定义原在未入 S0 的 QChartWidget.cpp，QPolarProjection 等 header qCDebug 链接失败 | 临时迁入 QInterpolatedProjection.cpp（**遗留：Widget 阶段把 QChartWidget.cpp 加回时，删除此处定义、恢复原文件定义**） |
 
@@ -76,15 +76,15 @@ GL 环境记录：`platform=wayland vendor=Mesa renderer=llvmpipe (LLVM 20.1.2, 
 | 3 | QLogAxis | `docs/axes/QLogAxis.md` | 六段 |
 | 4 | QDateTimeAxis | `docs/axes/QDateTimeAxis.md` | 六段 |
 | 5 | QBarCategoryAxis | `docs/axes/QBarCategoryAxis.md` | 六段 |
-| 6 | QChartAbstractCamera | `docs/core/QChartAbstractCamera.md` | 六段 |
-| 7 | QChartCamera（2D） | `docs/core/QChartCamera.md` | 六段 |
-| 8 | QChartScene | `docs/core/QChartScene.md` | 六段 |
-| 9 | QChartPrimitive | `docs/core/QChartPrimitive.md` | 六段（无信号/事件章节为空） |
-| 10 | QChartTextLabel | `docs/core/QChartTextLabel.md` | 六段（无信号/事件章节为空） |
-| 11 | QChartRenderer | `docs/core/QChartRenderer.md` | 六段 |
-| 12 | QPainterChartRenderer | `docs/core/QPainterChartRenderer.md` | 六段 |
-| 13 | QOpenGLChartRenderer | `docs/core/QOpenGLChartRenderer.md` | 六段 |
-| 14 | QChartGL | `docs/core/QChartGL.md` | 六段（全静态，无事件/信号章节为空） |
+| 6 | QChartAbstractCamera | `docs/cameras/QChartAbstractCamera.md` | 六段 |
+| 7 | QChartCamera（2D） | `docs/cameras/QChartCamera.md` | 六段 |
+| 8 | QChartScene | `docs/scene/QChartScene.md` | 六段 |
+| 9 | QChartPrimitive | `docs/scene/QChartPrimitive.md` | 六段（无信号/事件章节为空） |
+| 10 | QChartTextLabel | `docs/scene/QChartTextLabel.md` | 六段（无信号/事件章节为空） |
+| 11 | QChartRenderer | `docs/renderers/QChartRenderer.md` | 六段 |
+| 12 | QPainterChartRenderer | `docs/renderers/QPainterChartRenderer.md` | 六段 |
+| 13 | QOpenGLChartRenderer | `docs/renderers/QOpenGLChartRenderer.md` | 六段 |
+| 14 | QChartGL | `docs/renderers/QChartGL.md` | 六段（全静态，无事件/信号章节为空） |
 | 15 | QChartLayer | `docs/layers/QChartLayer.md` | 六段 |
 | 16 | QChartAbstractProjection | `docs/projection/QChartAbstractProjection.md` | 六段 |
 | 17 | QChartProjection（2D 基类） | `docs/projection/QChartProjection.md` | 六段 |

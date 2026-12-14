@@ -1,145 +1,31 @@
-# 多图层共用轴 · 方案记录
+# 多图层、内容共享与视窗联动
 
-> 状态：**讨论记录，未实施**（2026-12-10）。本文只记录「单 widget 多 layer 共用两根轴」这条路的现状障碍、已排除的方案与候选约束，**不含实施计划**。
-> 约定：标「现状」的段落描述**当前代码**（可按行号核对）；标「候选」的是尚未决定的方案；标「已排除」的是讨论中否掉的方向及理由。
-> 范围：**仅 2D**。3D 的多图层不在本文范围。
-> 维护规则：**代码是事实来源**。本文引用的行号若与代码不符，以代码为准并回来改本文。
+[架构总纲](architecture.md) · 设计边界。以单活动层为基础。先分别验证下面三件事，避免一种需求迫使其他需求同时落地。
 
----
+## 1. 三个独立场景
 
-## 1. 背景与起因
-
-最初的设想是「单 widget 配多 layer 并共用轴」。落地时发现 camera 不支持这一点，互动（平移/缩放）一旦发生，轴的范围就不好确定，于是多图层与双 Y 被移出范围，现行代码是**单层**。
-
-现在重新评估这条路，先把当初的两个障碍写清楚。
-
-### 1.1 障碍一：轴的范围由 Cartesian 窗口反算
-
-数值侧（Numeric）与视图侧（View Cartesian）之间需要一个**窗口**做缓冲。当前链路是：
-
-```
-相机 viewRect（Cartesian）
-  → QChartLayer 转发 viewChanged
-  → QChartWidget::updateAxes(viewRect)
-  → m_projection->computeDataBounds(viewRect)   // 非恒等投影这里是采样
-  → 写两根轴的 setRange
-```
-
-对应 [src/core/QChartWidget.cpp:252](../../src/core/QChartWidget.cpp#L252) 与 [src/core/QChartWidget.cpp:386](../../src/core/QChartWidget.cpp#L386)。
-
-反向（数值侧驱动）同样存在：`axis rangeChanged → onAxisRangeChanged → computeViewRect(dataBounds) → layer->setViewRect()`，见 [src/core/QChartWidget.cpp:240](../../src/core/QChartWidget.cpp#L240)。
-
-两个方向靠两个布尔守卫防回环：widget 侧 `m_cameraTriggered`、layer 侧 `m_rangeTriggered`。
-
-**结论**：轴的范围是相机窗口经投影反算的结果，**轴不是窗口的权威持有者**。多层共用轴时，"谁的窗口说了算"必须显式规定。
-
-### 1.2 障碍二：各层的窗口适应策略可以不同
-
-`fitToPlotArea` 不是"只算宽比"，它**直接改写 `m_viewRect` 并 emit `viewChanged`**（[src/core/QChartCamera.cpp:70](../../src/core/QChartCamera.cpp#L70)）。而 fit 的三项配置都是**每相机一份**：
-
-| 配置 | 位置 | 默认 |
+| 场景 | 共享内容 | 保持独立的状态 |
 |---|---|---|
-| `m_fitMode`（Stretch/Expand/Crop/Preserve） | [include/core/QChartCamera.h:72](../../include/core/QChartCamera.h#L72) | `Preserve` |
-| `m_fitStrategy`（锚点） | [include/core/QChartCamera.h:73](../../include/core/QChartCamera.h#L73) | `KeepCenter` |
-| `m_scale` | [include/core/QChartCamera.h:74](../../include/core/QChartCamera.h#L74) | `1.0` |
+| 两个 Widget 展示同一条海岸线 | 同一 Series 及可复用的 Numeric 指令 | 投影、取景、排帧、后端资源 |
+| 一个 Widget 叠加多层 | 同一 plotArea、同一有效 Projection | 各层成员、顺序和 Camera |
+| 两幅图同步时间窗口 | 明确约定的取景约束 | 数据翻译、标签、样式和其他维度 |
 
-于是一次 resize 会走完 `onPlotAreaChanged → fitToPlotArea → viewChanged → updateAxes → 写轴`。两个 layer 只要 fit 配置不同，就是两份不同的轴范围互相覆盖。
+第一项可以先于多层叠加实现。相同 Numeric 范围允许来自不同的数据翻译规则，但只有数值基准和映射约定一致时才有对齐意义。
 
----
+## 2. 同窗投影与绘制顺序
 
-## 2. 已确认的设计前提
+同一 Widget 所有参与绘制的 Layer 借用同一投影实例。仅比较坐标系枚举无法区分起始角和方向等配置。特化层可声明要求；挂层和换投影都须先检查所有受影响的层，失败不部分提交。要求的具体接口尚未确定。
 
-- **一个 widget 对应一个 plotArea**。多个 plot 的联动放在 **widget 之间**做，不在 widget 内部做多 plotArea。
-  现状与之相符：`m_plotArea` 在容器里是唯一成员（[include/core/QChartAbstractWidget.h:128](../../include/core/QChartAbstractWidget.h#L128)），`pushContextToLayers()` 把它广播给层（[src/core/QChartAbstractWidget.cpp:215](../../src/core/QChartAbstractWidget.cpp#L215)）。
-  这条前提是多图层共用轴**成立的基础**：各层像素域相同，窗口才可能收敛到同一个值。
+未来遍历图层时应单独选择绘制上下文，避免每帧调用带有换层、重接信号和重设视窗副作用的 `setLayer()`。绘制顺序也不自动决定交互焦点。命中、事件路由、遮挡及多个边框的布局仍需设计。
 
----
+## 3. 为什么不能从轴范围反复恢复相机
 
-## 3. 已排除的方案
+设 View 是边长 2 的正方形，投影仅旋转 45°。反向旋转并取 Numeric 轴对齐包围盒，边长变为 2√2。再正向旋转并取包围盒，View 边长变为 4。丢失信息的是包围盒操作，即便映射完全可逆也会漂移。
 
-### 3.1 轴作唯一权威窗口（已排除）
+因此首次按请求适配和逐帧选层必须分开。无新输入时反复绘制不应改变任何 Camera。
 
-曾考虑让轴成为唯一权威：交互算出的 numeric 增量直接写轴，所有层的相机从轴派生（不再有"相机改窗口"这一路）。
+## 4. 联动的开放问题
 
-**排除理由**：Numeric ↔ Cartesian 的换算需要一个窗口类做缓冲，主流修改流程是「camera 算窗口 → 采样反算 → 给 axis」。把权威挪到轴，等于取消这个缓冲，与现有空间分离架构相悖。
+共享轴对象和独立对象间传播约束都保留作候选。前者需解决多个 Camera 写回同一范围时的冲突，后者需明确来源、传播方向与回环终止条件。无论选哪种，都先说明要同步的是 Numeric 区间、View 窗口还是最终像素位置。耦合投影下，单独同步一个 Numeric 分量未必能对齐屏幕。
 
-**保留的结论**：权威仍然是「当前输入源那一层的相机窗口」，轴只是它反算出来的镜像。
-
-### 3.2 不限制投影、直接做轴联动（已排除）
-
-恒等投影下 `computeDataBounds` / `computeViewRect` 往返精确无损；非恒等投影（如极坐标）往返有损——A 层平移后反算出的轴范围再正算回去，得到的窗口不等于 A 的，B 层看到的内容就会和 A 层不一致。
-
-**排除理由**：非恒等投影下多层无法严格镜像。
-
----
-
-## 4. 候选方案：限制多图层的使用场景
-
-思路是不改架构，只把多层共用轴**限制在能严格镜像的场景**里。
-
-### 4.1 约束一：projection 必须是 Cartesian
-
-判据用投影自带的 `isIdentityMapping()`（[include/projection/2d/QCartesianProjection.h:14](../../include/projection/2d/QCartesianProjection.h#L14)），不要按具体类型特判。
-
-Cartesian 下 `computeDataBounds` / `computeViewRect` 都是恒等（[include/projection/2d/QCartesianProjection.h:34](../../include/projection/2d/QCartesianProjection.h#L34)），往返逐位无损 ⇒ 「相机窗口 ↔ 轴范围」是双射 ⇒ 其余各层从轴正算回去得到的窗口与输入源那层**完全相同**。
-
-**这是"严格镜像"的充分条件**，且可检测，可以在 attach 时拒绝。
-
-### 4.2 约束二：相机的 fit 配置归 widget，单一决策分发
-
-表述为「**fit 配置由 widget 统一持有并注入各层，layer 不暴露 setter**」，而不是「禁止 fit」。
-
-理由：`fitStrategy` 与 `scale` 同样是每相机一份，即使 `fitMode` 相同，不同 `scale` 在 `Preserve` 的面积守恒下也会分叉（见 §1.2 的表）。只有三项全部统一，镜像才成立。
-
-### 4.3 约束三：交互只认一个输入源
-
-交互发生在**指针所在的那一层**；它的 `viewChanged` 写轴；轴变化**广播**给所有层 `setViewRect()`。
-
-不需要新的回环守卫：`QChartLayer::setViewRect` 已用 `m_rangeTriggered` 抑制本次 `viewChanged`（[src/layers/2d/QChartLayer.cpp:45](../../src/layers/2d/QChartLayer.cpp#L45)），广播天然是单向的。
-
----
-
-## 5. 未决问题
-
-### 5.1 fit 走哪种限制
-
-| 选项 | 做法 | 代价 |
-|---|---|---|
-| **(a) 禁止 fit** | 所有相机 `fitMode = Stretch`；`fitToPlotArea` 直接返回、不改窗口（[src/core/QChartCamera.cpp:71](../../src/core/QChartCamera.cpp#L71)） | resize 永远碰不到轴范围；但 `project()` 对 x/y 独立线性映射（[src/core/QChartCamera.cpp:208](../../src/core/QChartCamera.cpp#L208)），宽比不匹配时 numeric 空间的圆在屏幕上会变成椭圆 |
-| **(b) fit 决策唯一** | 保留 `Preserve`/`Expand`，但只在 widget 上算一次，结果分发给所有层相机 | fit 仍会改写轴范围——但单层今天**已经如此**，不是新增代价 |
-
-**倾向 (b)**：用 (a) 是拿"视觉上放弃等比"换"少做一次广播"。未最终决定。
-
-### 5.2 非恒等投影的多层是拒绝还是留待以后
-
-在 `addLayer` 时 qWarning 并拒绝，还是先放行、后续再补。倾向拒绝（约束一本来就是可检测的），未最终决定。
-
----
-
-## 6. 落地前必须拆的单层硬编码（现状清单）
-
-以下都是「唯一图层」假设的落点，多图层需要逐处拆成列表：
-
-| 位置 | 现状 |
-|---|---|
-| [include/core/QChartAbstractWidget.h:58](../../include/core/QChartAbstractWidget.h#L58) | 注释即契约：「设置唯一图层（重复调用以最后一次为准）」 |
-| [src/core/QChartAbstractWidget.cpp:156](../../src/core/QChartAbstractWidget.cpp#L156) | `addLayer` 换层时 `disconnect` 旧层到本 widget 的全部连接，并置空旧层 `scheduleRepaint` |
-| [src/core/QChartAbstractWidget.cpp:215](../../src/core/QChartAbstractWidget.cpp#L215) | `pushContextToLayers()` 只对 `m_layer` 推送上下文 |
-| [src/core/QChartWidget.cpp:76](../../src/core/QChartWidget.cpp#L76) | `layer2D()` 返回单一二维层 |
-| [src/core/QChartWidget.cpp:386](../../src/core/QChartWidget.cpp#L386) | `onPlotAreaChanged()` 只对 `layer2D()` 做 `fitToPlotArea` |
-| [src/core/QChartWidget.cpp:44](../../src/core/QChartWidget.cpp#L44) | `addLayer` 校验登记轴集合与该层轴一致，不一致即拒绝（`m_axes.size() != 2` 等） |
-| [src/core/QChartWidget.cpp:117](../../src/core/QChartWidget.cpp#L117) | `addAxis` 在层已存在时只接受该层已绑定的轴 |
-
-> 与现行 B 契约的关系：B 契约（2026-11-22）明确把「多图层与双 Y」移出范围，并规定「单一轴集合、attach 后只接受已绑定轴」。本文的候选方案等于**重新打开**这一条，但只在严格受限的场景下打开。
-
----
-
-## 7. 与本方案无关的现存问题
-
-本方案不涉及、也**不解决**以下问题，列出以免混淆：
-
-- 2D 系列生命周期仍为裸指针（`m_series` / `m_dirtySeries` / `QChartSegment::owner`），W6/W7 实测段错误。
-- 3D 侧 `m_layer3D` / `m_series3D` / 三轴均为裸指针，W13/W14 实测段错误。
-- `QChartWidget3D::addLayer3D()` 不更新 `m_layer3D`。
-
-这些问题属于对象归属契约，与多图层共用轴是两条线。
+Axis 的职责、是否共用实体、如何显示一份网格与边框均后置。

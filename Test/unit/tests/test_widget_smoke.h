@@ -8,6 +8,7 @@ class TestWidgetSmoke : public QObject
     Q_OBJECT
 private slots:
     void cpuContainerRenders();
+    void widgetExtensions();
     void projectionRoundTrip();
     void deferredInvalidation();
 };

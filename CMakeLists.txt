@@ -36,16 +36,18 @@ set(QCHART_SOURCES
     src/axes/2d/QBarCategoryAxis.cpp
     src/axes/3d/QChartAxes3D.cpp
     # core：2D 相机 + 双后端渲染器 + GL 资源池 + widget 容器层（批次 A）+ 3D 相机（批次 B1）
-    src/core/QChartCamera.cpp
-    src/core/QChartRenderer.cpp
-    src/core/QPainterChartRenderer.cpp
-    src/core/QOpenGLChartRenderer.cpp
-    src/core/QChartGL.cpp
-    src/core/QChartAbstractWidget.cpp
-    src/core/QChartPlotAreaLayout.cpp   # t82：GL 宿主几何布局（直通式 QLayout，无 Q_OBJECT/moc）
-    src/core/QChartWidget.cpp
-    src/core/QChartWidget3D.cpp     # 批次 B2：轻量 3D 容器（单 layer3D、相机归层）
-    src/core/QChartCamera3D.cpp
+    src/cameras/QChartCamera.cpp
+    src/renderers/QChartRenderer.cpp
+    src/renderers/QPainterChartRenderer.cpp
+    src/renderers/QOpenGLChartRenderer.cpp
+    src/renderers/QChartGL.cpp
+    src/widgets/GlPlotWidget.h
+    src/widgets/GlPlotWidget.cpp
+    src/widgets/QChartAbstractWidget.cpp
+    src/layouts/QChartPlotAreaLayout.cpp   # t82：GL 宿主几何布局（直通式 QLayout，无 Q_OBJECT/moc）
+    src/widgets/QChartWidget.cpp
+    src/widgets/QChartWidget3D.cpp     # 批次 B2：轻量 3D 容器（单 layer3D、相机归层）
+    src/cameras/QChartCamera3D.cpp
     # layers：抽象图层（4a）+ 2D 图层（4a 起在 layers/2d）+ 3D 图层（批次 B1；3D series 后续批次）
     src/layers/QChartAbstractLayer.cpp
     src/layers/2d/QChartLayer.cpp
@@ -73,20 +75,20 @@ set(QCHART_HEADERS
     include/axes/2d/QDateTimeAxis.h
     include/axes/2d/QBarCategoryAxis.h
     include/axes/3d/QChartAxes3D.h
-    include/core/QChartAbstractCamera.h
-    include/core/QChartCamera.h
-    include/core/QChartCamera3D.h
-    include/core/QChartPrimitive.h
-    include/core/QChartScene.h
-    include/core/QChartTextLabel.h
-    include/core/QChartRenderer.h
-    include/core/QPainterChartRenderer.h
-    include/core/QOpenGLChartRenderer.h
-    include/core/QChartGL.h
-    include/core/QChartAbstractWidget.h
-    include/core/QChartPlotAreaLayout.h   # t82
-    include/core/QChartWidget.h
-    include/core/QChartWidget3D.h     # 批次 B2：轻量 3D 容器（moc）
+    include/cameras/QChartAbstractCamera.h
+    include/cameras/QChartCamera.h
+    include/cameras/QChartCamera3D.h
+    include/scene/QChartPrimitive.h
+    include/scene/QChartScene.h
+    include/scene/QChartTextLabel.h
+    include/renderers/QChartRenderer.h
+    include/renderers/QPainterChartRenderer.h
+    include/renderers/QOpenGLChartRenderer.h
+    include/renderers/QChartGL.h
+    include/widgets/QChartAbstractWidget.h
+    include/layouts/QChartPlotAreaLayout.h   # t82
+    include/widgets/QChartWidget.h
+    include/widgets/QChartWidget3D.h     # 批次 B2：轻量 3D 容器（moc）
     include/layers/QChartAbstractLayer.h
     include/layers/2d/QChartLayer.h
     include/layers/3d/QChartLayer3D.h
@@ -103,7 +105,7 @@ set(QCHART_HEADERS
     include/utils/QDataPoint3D.h
     include/utils/QDataRect.h
     include/utils/ProjectionToolKit.h
-    include/core/ChartDimension.h
+    include/utils/ChartDimension.h
     include/series/QChartAbstractSeries.h
     include/series/QChartSeries.h
     include/series/2d/QXYSeries.h
@@ -123,7 +125,14 @@ add_library(QChartWidget::QChartWidget ALIAS QChartWidget)
 
 target_include_directories(QChartWidget PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/widgets
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/layouts
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/cameras
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/renderers
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/scene
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/hittest
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/legend
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/theme
     ${CMAKE_CURRENT_SOURCE_DIR}/include/axes
     ${CMAKE_CURRENT_SOURCE_DIR}/include/axes/2d
     ${CMAKE_CURRENT_SOURCE_DIR}/include/axes/3d

@@ -7,7 +7,7 @@
 
 ## 0. 问题背景
 
-3D 视图变化（orbit/dolly/panViewCube/设 viewCube）后，轴范围（dataBounds，Numeric 空间）必须随 viewCube（World 空间）反算。R5 定案**无逆矩阵/unproject**（R5 移除逆映射方案），R6 定案采样法。本 deepdive 推导"反算为什么不能直接取角点"、125 点采样算法、与 `isIdentityMapping` 快速通道（`src/core/QChartWidget3D.cpp` `recomputeDataBounds3D`）。
+3D 视图变化（orbit/dolly/panViewCube/设 viewCube）后，轴范围（dataBounds，Numeric 空间）必须随 viewCube（World 空间）反算。R5 定案**无逆矩阵/unproject**（R5 移除逆映射方案），R6 定案采样法。本 deepdive 推导"反算为什么不能直接取角点"、125 点采样算法、与 `isIdentityMapping` 快速通道（`src/widgets/QChartWidget3D.cpp` `recomputeDataBounds3D`）。
 
 ## 1. 为什么必须采样：极值不在角上
 
@@ -53,9 +53,9 @@ dataBounds = viewCube（直接赋值，0 次采样）
 
 | 步骤 | 源码 |
 |---|---|
-| 反算入口（视图变化槽，每帧不重算，§9） | src/core/QChartWidget3D.cpp `recomputeDataBounds3D` |
+| 反算入口（视图变化槽，每帧不重算，§9） | src/widgets/QChartWidget3D.cpp `recomputeDataBounds3D` |
 | 快速通道判定 | include/projection/QChartCartesianProjection3D.h `isIdentityMapping` |
-| 通用 5³ 采样 | src/core/QChartWidget3D.cpp（levels[5] 三重循环） |
+| 通用 5³ 采样 | src/widgets/QChartWidget3D.cpp（levels[5] 三重循环） |
 | 反向映射（奇点 NaN） | include/projection/QChartCylindricalProjection3D.h / QChartSphericalProjection3D.h `fromWorld` |
 | 正向包围盒（对照：16³ 采样） | include/projection/QChartProjection3D.h `computeWorldBounds` |
 

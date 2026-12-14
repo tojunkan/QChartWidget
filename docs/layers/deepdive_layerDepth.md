@@ -20,7 +20,7 @@ depth = −viewZ（viewMatrix 变换后 z 取负：越大越远）   # QChartMat
 
 ## 2. 分层（QChartPrimitive::Layer）与深度偏置
 
-`QChartPrimitive::Layer` 三档（src/core/QChartRenderer.h）：
+`QChartPrimitive::Layer` 三档（src/renderers/QChartRenderer.h）：
 
 | 层 | 深度处理 | 语义 |
 |---|---|---|
@@ -35,7 +35,7 @@ depth = −viewZ（viewMatrix 变换后 z 取负：越大越远）   # QChartMat
 | 路径 | 机制 | 等价性 |
 |---|---|---|
 | QPainter | 深度降序排序 + Grid 减 kGridDepthBias + Decor 最后画 | 基准 |
-| OpenGL | Grid/Series 批次开深度测试 + `glPolygonOffset(1, 1)` 等价 kGridDepthBias 语义；ForegroundDecor `depthTest=false` 后画（src/core/QOpenGLChartRenderer.cpp `b.depthTest/depthBias`） | 与 QPainter **像素级等价断言**锁死 |
+| OpenGL | Grid/Series 批次开深度测试 + `glPolygonOffset(1, 1)` 等价 kGridDepthBias 语义；ForegroundDecor `depthTest=false` 后画（src/renderers/QOpenGLChartRenderer.cpp `b.depthTest/depthBias`） | 与 QPainter **像素级等价断言**锁死 |
 
 GL 批次字段：`depthTest = (layer != ForegroundDecor)`；`depthBias = (layer == Grid) ? kGridDepthBias : 0`（§5.2）。
 

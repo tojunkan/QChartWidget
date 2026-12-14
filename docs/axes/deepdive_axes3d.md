@@ -45,7 +45,7 @@ QChartAxes3D::tickLabelTexts(dim, ...)
 | Box | 完整盒式网格（6 面 12 边 + 三轴刻度线） | boxEdges + 每轴刻度锚点连线 |
 | Lattice | 简化格栅（每轴刻度点连线成格） | 刻度锚点对连 |
 
-网格图元与系列图元统一深度排序；Grid 图元 `depth -= kGridDepthBias`（=1e-3，src/core/QChartRenderer.h）保证**同深度系列优先**（D16/D24；GL 路径等价 glPolygonOffset，D29）。
+网格图元与系列图元统一深度排序；Grid 图元 `depth -= kGridDepthBias`（=1e-3，src/renderers/QChartRenderer.h）保证**同深度系列优先**（D16/D24；GL 路径等价 glPolygonOffset，D29）。
 
 ## 4. 三层分离红线（reviewer grep 验证点）
 

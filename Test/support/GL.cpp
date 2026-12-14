@@ -1,4 +1,5 @@
 // GL.cpp —— 测试 support：GL 观察工具
+#include "WidgetAccess.h"
 #include "GL.h"
 #include "Events.h"
 
@@ -255,7 +256,7 @@ GlHostProbe::GlHostProbe(QChartAbstractWidget* widget)
 
 QOpenGLWidget* GlHostProbe::host() const
 {
-    return m_widget ? qobject_cast<QOpenGLWidget*>(m_widget->glHostWidget()) : nullptr;
+    return m_widget ? qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(*m_widget)) : nullptr;
 }
 
 bool GlHostProbe::waitReady(int timeoutMs)

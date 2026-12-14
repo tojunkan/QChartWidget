@@ -159,8 +159,14 @@ plotArea = QRectF(80, 52, 700, 488)
 
 [Widget 对外接口](../widgets/QChartAbstractWidget.md) · [GlPlotWidget 坐标换算](../widgets/GlPlotWidget.md) · [布局失效与首次适配](../design/invalidation_contract.md)
 
-## 8. 实现差异与验收（临时）
+## 8. 待讨论的问题
 
-- 现有 [QChartPlotAreaLayout.h](../../include/core/QChartPlotAreaLayout.h) 和 [实现](../../src/core/QChartPlotAreaLayout.cpp) 只负责应用几何。现有构造 `QChartPlotAreaLayout(QWidget* host, QWidget* parent = nullptr)` 与 `setPlotArea(const QRect&)` 接收外部结果，`setGeometry()` 忽略传入区域。目标取消外部写入最终矩形的路径。
+**Qt 布局的职责。** 直接继承 QLayout 可合并计算和宿主定位。另设适配器可以隔离 Qt 的可写布局接口，代价是需要同步两份几何状态。用无宿主、隐藏恢复和同步抓图验证布局时序，再决定是否移除 Widget 的 `m_layoutDirty`。
+
+**空间不足。** 按比例压缩留白实现简单，按优先级压缩则能优先保留关键刻度。标题、图例和多根同侧轴共存时，还需明确排序、最小绘图区和裁剪策略。
+
+## 9. 实现差异与待办事项（临时）
+
+- 现有 [QChartPlotAreaLayout.h](../../include/layouts/QChartPlotAreaLayout.h) 和 [实现](../../src/layouts/QChartPlotAreaLayout.cpp) 只负责应用几何。现有构造 `QChartPlotAreaLayout(QWidget* host, QWidget* parent = nullptr)` 与 `setPlotArea(const QRect&)` 接收外部结果，`setGeometry()` 忽略传入区域。目标取消外部写入最终矩形的路径。
 - 当前使用 Widget 的 `setMargins()`、`marginLeft()`、`marginTop()`、`marginRight()`、`marginBottom()`。迁移后由布局统一保存基础边距。`chartLayout()`、`additionalMargins()` 与 `requestLayout()` 为目标入口。
-- 现有 `relayout()` 在父控件绘制准备阶段执行，GL 初始化和首次 resize 另有几何预计算。合并前先验证纯 CPU、首次显示、隐藏恢复、同步抓图、同尺寸换层和不同 DPR。是否完全移除 `m_layoutDirty`、Qt 适配器是否独立、具体压缩策略均待验证。
+- 现有 `relayout()` 在父控件绘制准备阶段执行，GL 初始化和首次 resize 另有几何预计算。合并前先验证纯 CPU、首次显示、隐藏恢复、同步抓图、同尺寸换层和不同 DPR。

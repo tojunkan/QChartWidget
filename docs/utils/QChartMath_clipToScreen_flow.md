@@ -49,6 +49,6 @@
 
 ## 关联
 
-- Called By：QChartCamera3D::project（src/core/QChartCamera3D.cpp）/projectBatch/Layer3D。
+- Called By：QChartCamera3D::project（src/cameras/QChartCamera3D.cpp）/projectBatch/Layer3D。
 - 全推导：docs/utils/deepdive_math.md；批量入口：docs/utils/QChartMath_projectBatch_flow.md。
 - 相关决策：D-3D-1（QChartMath）、D-3D-2（退化一致性硬验收）、design_3d §3 ⚠（w≤0 NaN 与 y 翻转约定）。

@@ -14,6 +14,7 @@
 //                  autoFit 开启时随之重算 distance/近远面；关闭时保留手调参数）；
 //                  中键/右键拖动 = 平移视野盒中心（panViewCube）。
 //   出图路径不受影响：QCHART_DEMO_SHOT=1 时演示不注入任何鼠标事件，产物与无交互时逐字节一致。
+#include "../support/WidgetAccess.h"
 #include "demos.h"
 #include "QChartWidget.h"
 #include "QChartWidget3D.h"
@@ -253,7 +254,7 @@ void scheduleModeShot(QChartWidget3D* w3, QChartLayer3D::GridMode mode, DemoBack
         const bool ok = w3->grab().save(base + QStringLiteral(".png"));
         qInfo().noquote() << QString("shot-mode %1 saved=%2").arg(base + ".png").arg(ok);
         if (backend == DemoBackend::Gl) {
-            if (auto* host = qobject_cast<QOpenGLWidget*>(w3->glHostWidget())) {
+            if (auto* host = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(*w3))) {
                 const QString fboFile = base + QStringLiteral("_glhost.png");
                 qInfo().noquote() << QString("shot-mode %1 saved=%2")
                                          .arg(fboFile).arg(host->grabFramebuffer().save(fboFile));

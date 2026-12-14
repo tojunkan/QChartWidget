@@ -49,6 +49,6 @@ Renderer（QPainterChartRenderer::drawForeground3D / QOpenGLChartRenderer::colle
 
 ## 关联
 
-- Called By：QPainterChartRenderer::drawForeground3D（src/core/QPainterChartRenderer.cpp:188-192）/QOpenGLChartRenderer::collectScene。
+- Called By：QPainterChartRenderer::drawForeground3D（src/renderers/QPainterChartRenderer.cpp:188-192）/QOpenGLChartRenderer::collectScene。
 - 深挖：docs/layers/deepdive_layerDepth.md（深度/偏置）；闭包：docs/layers/QChartLayer3D_makeProjectFn_flow.md；失效策略：design_phase3 §9。
 - 相关决策：D15/D16/D24（分层编排）、A5（静态 World 几何免每帧收集）。

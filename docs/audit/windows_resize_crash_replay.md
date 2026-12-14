@@ -166,7 +166,7 @@ dump_analysis.log:360   More info:              !heap -p -a 0x23d31c46f48
 | 项 | 现象 | 已证程度 | 与本次 resize 崩溃的关系 |
 |---|---|---|---|
 | **A. 退出期 SIGSEGV**（t80 §2） | GL 控件**存活到 `QApplication` 析构**时 100% 崩（栈：`QObject::thread ← QOffscreenSurface::create ← libQt6OpenGL ← QThreadStorageData::finish ← ~QApplicationPrivate`）；退出前 `delete` 控件则干净；**裸 `QOpenGLWidget` 对照干净** | **已归因到范围**：需要"控件/上下文存活到应用析构"；**与程序缓存无关**（`makeCurrent+releasePrograms()` 仍崩） | **独立**：发生在**进程退出**，与 resize 期间的堆损坏无共同证据；本文 §2 的崩溃发生在**运行期** |
-| **B. `QChartGL::program()` 上下文键缓存无失效机制**（`src/core/QChartGL.cpp:260-292`；`registerHost/unregisterHost` 全仓无人调用） | 若新上下文复用已销毁上下文的地址，`program()` 会返回属于死上下文的程序 ⇒ 崩溃/静默不出图 | **客观缺陷已确认存在**；但在 Linux 上**未触发**（t80 `multirender` 6 个连续控件 FBO 墨迹均 843、`churn/backend` 140+ 次上下文重建无崩溃） | **独立**：属"缓存生命周期"问题，**没有任何证据显示它参与了本次 resize 堆损坏**（受害块属驱动、且发现于驱动释放路径） |
+| **B. `QChartGL::program()` 上下文键缓存无失效机制**（`src/renderers/QChartGL.cpp:260-292`；`registerHost/unregisterHost` 全仓无人调用） | 若新上下文复用已销毁上下文的地址，`program()` 会返回属于死上下文的程序 ⇒ 崩溃/静默不出图 | **客观缺陷已确认存在**；但在 Linux 上**未触发**（t80 `multirender` 6 个连续控件 FBO 墨迹均 843、`churn/backend` 140+ 次上下文重建无崩溃） | **独立**：属"缓存生命周期"问题，**没有任何证据显示它参与了本次 resize 堆损坏**（受害块属驱动、且发现于驱动释放路径） |
 
 > **结论**：A、B 是 t80 已定位/已记录的两个**独立**缺陷；本次 Windows resize 崩溃（本文 §2）**不应**用 A 或 B 解释。
 > 三者的唯一共性是"GL 资源生命周期管理薄弱"这一**主题**，但**代码部位、触发时机、证据链各自独立**。

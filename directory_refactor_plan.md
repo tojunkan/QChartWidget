@@ -129,7 +129,7 @@ include/ 与 src/ 各自镜像以下结构：
 
 **论证（A vs B：相对模块路径）：**
 
-| 维度 | A：include/ 根 + 扁平（推荐） | B：相对模块路径 `"core/QChartWidget.h"` |
+| 维度 | A：include/ 根 + 扁平（推荐） | B：相对模块路径 `"widgets/QChartWidget.h"` |
 |---|---|---|
 | 库内改动量 | **0 行**（52 头 + 36 源的 #include 全部不动） | 全部 ~180 处库内 include 重写 |
 | 消费者改动量 | Test/TestUnit 的 `../../` → 扁平（~160 行，机械替换） | 同样要改，且需知道每个类的模块归属 |
@@ -146,7 +146,7 @@ include/ 与 src/ 各自镜像以下结构：
 ```cmake
 # 1) QCHART_SOURCES：36 项全部加模块前缀，例如：
 -    QChartCamera.cpp
-+    src/core/QChartCamera.cpp
++    src/cameras/QChartCamera.cpp
 -    QChartAxes3D.cpp
 +    src/axes/3d/QChartAxes3D.cpp
 -    QInterpolatedProjection.cpp
@@ -237,7 +237,7 @@ include/ 与 src/ 各自镜像以下结构：
 
 **最终验证（全部通过）**：
 - 全量重建（`--clean-first`）**0 error / 0 warning**；三个可执行（QChartDemo / QChartTests / QChartBench）+ 静态库全部链接成功。
-- **moc 集合 28 == 基线**（同名集合；CMake 3.28 按源目录哈希分目录存放），内容引用**新路径**（如 `include/axes/QChartAxis.h`、`include/core/QChartWidget.h`）；mocs_compilation.cpp 包含 28 个 moc。
+- **moc 集合 28 == 基线**（同名集合；CMake 3.28 按源目录哈希分目录存放），内容引用**新路径**（如 `include/axes/QChartAxis.h`、`include/widgets/QChartWidget.h`）；mocs_compilation.cpp 包含 28 个 moc。
 - **ctest：180 PASS + 0 FAIL + 2 SKIP**（20 测试类，offscreen，与基线一致）。
 - **wayland GL 冒烟**：scatter3d / line3d / surface3d 各运行 ≥10s 无崩溃（exit=124 超时正常结束），"已启动演示"均记录，渲染活动正常；环境无 GPU（libEGL 回退软件渲染，与基线测试备注一致）。
 - 红线：未碰 git；Test/TestUnit 路径未动；moc 约定不变；库内 #include 零改动（行为零变化，纯搬移）。

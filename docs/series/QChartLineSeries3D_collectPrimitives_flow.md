@@ -50,6 +50,6 @@ Renderer collectScene / QChartLayer3D collectPrimitives
 
 ## 关联
 
-- Called By：Renderer collectScene（src/core/QOpenGLChartRenderer.cpp）/QChartLayer3D。
+- Called By：Renderer collectScene（src/renderers/QOpenGLChartRenderer.cpp）/QChartLayer3D。
 - 曲面同款规则：docs/series/QChartSurfaceSeries.md（段数公式）；深挖：docs/series/deepdive_projectFn3D.md。
 - 相关决策：D15（全链闭包）、D16（深度排序）、t42/t44（GL 顶点）。

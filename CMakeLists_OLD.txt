@@ -27,16 +27,16 @@ set(QCHART_SOURCES
     src/series/3d/QChartSurfaceSeries.cpp
     src/layers/3d/QChartLayer3D.cpp
     src/axes/3d/QChartAxes3D.cpp
-    src/core/QChartWidget3D.cpp
-    src/core/QChartCamera.cpp
-    src/core/QChartCamera3D.cpp
-    src/core/QChartHitTester.cpp
-    src/core/QChartGL.cpp
-    src/core/QOpenGLChartRenderer.cpp
-    src/core/QChartRenderer.cpp
-    src/core/QPainterChartRenderer.cpp
-    src/core/QChartWidget.cpp
-    src/core/QChartAbstractWidget.cpp
+    src/widgets/QChartWidget3D.cpp
+    src/cameras/QChartCamera.cpp
+    src/cameras/QChartCamera3D.cpp
+    src/hittest/QChartHitTester.cpp
+    src/renderers/QChartGL.cpp
+    src/renderers/QOpenGLChartRenderer.cpp
+    src/renderers/QChartRenderer.cpp
+    src/renderers/QPainterChartRenderer.cpp
+    src/widgets/QChartWidget.cpp
+    src/widgets/QChartAbstractWidget.cpp
     src/axes/QChartAxis.cpp
     src/layers/QChartLayer.cpp
     src/series/QChartSeries.cpp
@@ -56,8 +56,8 @@ set(QCHART_SOURCES
     src/animation/QViewRectAnimation.cpp
     src/animation/QProjectionSwitchAnimation.cpp
     src/projection/QInterpolatedProjection.cpp
-    src/core/QChartTheme.cpp
-    src/core/QChartLegend.cpp
+    src/theme/QChartTheme.cpp
+    src/legend/QChartLegend.cpp
 )
 
 set(QCHART_HEADERS
@@ -72,20 +72,20 @@ set(QCHART_HEADERS
     include/axes/2d/QLogAxis.h
     include/axes/2d/QDateTimeAxis.h
     include/axes/3d/QChartAxes3D.h
-    include/core/QChartWidget.h
-    include/core/QChartWidget3D.h
-    include/core/QChartCamera.h
-    include/core/QChartCamera3D.h
-    include/core/QChartTheme.h
-    include/core/QChartLegend.h
-    include/core/QChartScene.h
-    include/core/QChartTextLabel.h
-    include/core/QChartPrimitive.h
-    include/core/QChartRenderer.h
-    include/core/QPainterChartRenderer.h
-    include/core/QOpenGLChartRenderer.h
-    include/core/QChartGL.h
-    include/core/QChartHitTester.h
+    include/widgets/QChartWidget.h
+    include/widgets/QChartWidget3D.h
+    include/cameras/QChartCamera.h
+    include/cameras/QChartCamera3D.h
+    include/theme/QChartTheme.h
+    include/legend/QChartLegend.h
+    include/scene/QChartScene.h
+    include/scene/QChartTextLabel.h
+    include/scene/QChartPrimitive.h
+    include/renderers/QChartRenderer.h
+    include/renderers/QPainterChartRenderer.h
+    include/renderers/QOpenGLChartRenderer.h
+    include/renderers/QChartGL.h
+    include/hittest/QChartHitTester.h
     include/layers/QChartLayer.h
     include/layers/3d/QChartLayer3D.h
     include/series/QChartSeries.h
@@ -121,8 +121,8 @@ set(QCHART_HEADERS
 )
 
 add_library(QChartWidget STATIC ${QCHART_SOURCES} ${QCHART_HEADERS}
-    include/core/QChartAbstractCamera.h
-    include/core/QChartAbstractWidget.h)
+    include/cameras/QChartAbstractCamera.h
+    include/widgets/QChartAbstractWidget.h)
 add_library(QChartWidget::QChartWidget ALIAS QChartWidget)
 
 target_include_directories(QChartWidget PUBLIC
@@ -131,7 +131,14 @@ target_include_directories(QChartWidget PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include/axes
     ${CMAKE_CURRENT_SOURCE_DIR}/include/axes/2d
     ${CMAKE_CURRENT_SOURCE_DIR}/include/axes/3d
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/widgets
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/layouts
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/cameras
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/renderers
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/scene
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/hittest
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/legend
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/theme
     ${CMAKE_CURRENT_SOURCE_DIR}/include/layers
     ${CMAKE_CURRENT_SOURCE_DIR}/include/layers/2d
     ${CMAKE_CURRENT_SOURCE_DIR}/include/layers/3d

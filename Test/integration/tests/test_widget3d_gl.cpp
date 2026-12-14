@@ -1,4 +1,5 @@
 // test_widget3d_gl.cpp —— 批次 B2：QChartWidget3D GL 实跑冒烟
+#include "../../support/WidgetAccess.h"
 #include "test_widget3d_gl.h"
 
 #include <QtTest>
@@ -49,7 +50,7 @@ void TestWidget3DGl::glWidget3DRenders()
     }
     QTest::qWait(250);
 
-    auto* host = qobject_cast<QOpenGLWidget*>(w.glHostWidget());
+    auto* host = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(w));
     QVERIFY2(host && host->isVisible(), "3D 容器应创建 plotArea 对齐 GL 宿主");
     QCOMPARE(host->geometry(), w.plotArea().toRect());
 

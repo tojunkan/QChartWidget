@@ -493,12 +493,12 @@ renderer 会按 400×400 投影/裁剪，图像只显示左上角一块，且测
 | Support | `Test/support/GL.h/.cpp` | 环境快照 | P1/P4 |
 | Support | `Test/support/CMakeLists.txt` | 保持单库；不拆 CPU/GL | P0 |
 | 产品 | `include/utils/QChartDebug.h` | 分类、配置、帧日志宏（仅观测） | P2 |
-| 产品 | `include/core/QChartRenderer.h` / `src/core/QChartRenderer.cpp` | 帧日志、去 O(N)；不新增诊断结构 | P2 |
-| 产品 | `src/core/QPainterChartRenderer.cpp` | transform/静默失败日志 | P2 |
-| 产品 | `src/core/QOpenGLChartRenderer.cpp` | batch/error 日志（观测） | P2 |
+| 产品 | `include/renderers/QChartRenderer.h` / `src/renderers/QChartRenderer.cpp` | 帧日志、去 O(N)；不新增诊断结构 | P2 |
+| 产品 | `src/renderers/QPainterChartRenderer.cpp` | transform/静默失败日志 | P2 |
+| 产品 | `src/renderers/QOpenGLChartRenderer.cpp` | batch/error 日志（观测） | P2 |
 | 产品 | `include/layers/QChartAbstractLayer.h` | collect 日志/观测变量 | P2 |
-| 产品 | `src/core/QChartGL.cpp` | program 缓存/编译日志 | P2 |
-| 产品 | `src/core/QChartAbstractWidget.cpp` | 覆盖层配置位（S7 接线） | P2 |
+| 产品 | `src/renderers/QChartGL.cpp` | program 缓存/编译日志 | P2 |
+| 产品 | `src/widgets/QChartAbstractWidget.cpp` | 覆盖层配置位（S7 接线） | P2 |
 | 测试 | 新增 `test_widget_lifecycle.*` | **首优先**：2D 构造×持有×销毁×挂起事件矩阵 | P3 |
 | 测试 | 新增 `test_widget3d_lifecycle.*` | **首优先**：3D 同构生命周期矩阵 | P3 |
 | 测试 | `Test/unit/tests/test_widget_smoke.cpp` | 最小化：构造/paint/grab/析构；不判墨/映射 | P3 |

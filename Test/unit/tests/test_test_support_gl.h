@@ -12,4 +12,5 @@ private slots:
     void programProbe();
     void glError();
     void glHostProbe();
+    void hostLayout();
 };

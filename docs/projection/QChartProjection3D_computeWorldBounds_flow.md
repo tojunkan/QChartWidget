@@ -5,7 +5,7 @@
 ## 控制流（调用图）
 
 ```
-QChartWidget3D::fitWorld（A3 全链，src/core/QChartWidget3D.cpp:231）
+QChartWidget3D::fitWorld（A3 全链，src/widgets/QChartWidget3D.cpp:231）
   ├─ resolveDataBox() → {dataMin, dataMax}            # 显式域盒 > 数据包围盒 > defaultDataBounds
   ├─ m_worldBounds = m_projection3D->computeWorldBounds(dataBox.first, dataBox.second)
   │    └─ QChartProjection3D::computeWorldBounds(dataMin, dataMax)     # 基类默认：16³ 采样

@@ -1,4 +1,5 @@
 // test_widget3d_smoke.cpp —— 批次 B2：QChartWidget3D 轻量容器 CPU 冒烟（offscreen）
+#include "../../support/WidgetAccess.h"
 #include "test_widget3d_smoke.h"
 
 #include <QtTest>
@@ -671,23 +672,23 @@ void TestWidget3DSmoke::plotAreaDriveContract()
     QVERIFY2(cam != nullptr, "camera3D 非空");
     const qreal r = cam->viewCubeSize().length() * 0.5;
     const qreal halfY = qDegreesToRadians(cam->fov()) * 0.5;
-    w.resetDriveCounters();
+    qchart_test::WidgetAccess::resetDriveCounters(w);
 
     // ---- 宽视口（aspect ≥ 1）：距离按垂直基准 == 15.2075834（4c/4d 基线值）----
     w.resize(720, 540);
-    w.relayout();
+    qchart_test::WidgetAccess::relayout(w);
     const QRectF paWide = w.plotArea();
     QVERIFY2(paWide.width() > 0.0 && paWide.height() > 0.0, "宽视口 plotArea 有效");
     QVERIFY2(paWide.width() / paWide.height() >= 1.0, "宽视口 aspect ≥ 1");
     QVERIFY2(qAbs(cam->distance() - r / qMax(qreal(0.05), qSin(halfY))) < 1e-9, "宽视口：垂直基准");
     QVERIFY2(qAbs(cam->distance() - 15.2075834) < 1e-4,
              qPrintable(QString("宽视口距离应 == 15.2075834，实为 %1").arg(cam->distance(), 0, 'g', 12)));
-    QVERIFY2(w.plotAreaFitCount() >= 1, "宽视口布局应触发像素侧驱动（解算实跑）");
-    QCOMPARE(w.plotAreaFitChangeCount(), 0);   // 宽视口与既有窗口等价 → 幂等无变化
+    QVERIFY2(qchart_test::WidgetAccess::plotAreaFitCount(w) >= 1, "宽视口布局应触发像素侧驱动（解算实跑）");
+    QCOMPARE(qchart_test::WidgetAccess::plotAreaFitChangeCount(w), 0);   // 宽视口与既有窗口等价 → 幂等无变化
 
     // ---- 竖高视口（aspect < 1）：横向临界半视角 → 相机后退；8 角点必须全部落在 plotArea 内 ----
     w.resize(332, 638);
-    w.relayout();
+    qchart_test::WidgetAccess::relayout(w);
     const QRectF paTall = w.plotArea();
     QVERIFY2(paTall.height() > paTall.width(), "竖高视口 plotArea 应高大于宽");
     const qreal aspect = paTall.width() / paTall.height();
@@ -716,22 +717,22 @@ void TestWidget3DSmoke::plotAreaDriveContract()
     const qreal tallDistance = cam->distance();
     QVERIFY2(tallDistance > 15.3,
              qPrintable(QString("竖高视口距离应大于宽视口基线（相机后退），实为 %1").arg(tallDistance, 0, 'g', 12)));
-    QVERIFY2(w.plotAreaFitChangeCount() >= 1, "竖高视口应真正改变镜头（相机后退）");
+    QVERIFY2(qchart_test::WidgetAccess::plotAreaFitChangeCount(w) >= 1, "竖高视口应真正改变镜头（相机后退）");
 
     // ---- 幂等：同尺寸重复 relayout → 无额外重解算 ----
-    w.resetDriveCounters();
-    w.relayout();
-    QCOMPARE(w.plotAreaFitCount(), 0);
+    qchart_test::WidgetAccess::resetDriveCounters(w);
+    qchart_test::WidgetAccess::relayout(w);
+    QCOMPARE(qchart_test::WidgetAccess::plotAreaFitCount(w), 0);
 
     // ---- 回到宽视口 → 距离恢复基线（往返一致）----
     w.resize(720, 540);
-    w.relayout();
+    qchart_test::WidgetAccess::relayout(w);
     QVERIFY2(qAbs(cam->distance() - 15.2075834) < 1e-4,
              qPrintable(QString("回宽视口距离应恢复 15.2075834，实为 %1").arg(cam->distance(), 0, 'g', 12)));
 
     qInfo().noquote() << QString("4e 3D: 像素侧驱动 %1 次（改变镜头 %2 次）；竖高 aspect=%3 → d=%4；"
                                  "回宽视口 d=%5（基线 15.2075834），8/8 角点在视口内")
-                             .arg(w.plotAreaFitCount()).arg(w.plotAreaFitChangeCount())
+                             .arg(qchart_test::WidgetAccess::plotAreaFitCount(w)).arg(qchart_test::WidgetAccess::plotAreaFitChangeCount(w))
                              .arg(aspect, 0, 'g', 6).arg(tallDistance, 0, 'g', 12)
                              .arg(cam->distance(), 0, 'g', 9);
 }
@@ -797,7 +798,7 @@ void TestWidget3DSmoke::mouseInteraction3DContract()
 
     // ---- ② 滚轮 = dolly + autoFit 联动 ----
     cam->setYaw(45.0); cam->setPitch(30.0);
-    w.resetDriveCounters();
+    qchart_test::WidgetAccess::resetDriveCounters(w);
     const QCube vc0 = cam->viewCube();
     const qreal dBefore = cam->distance();
     const QPointF pz = pa.center();
@@ -807,7 +808,7 @@ void TestWidget3DSmoke::mouseInteraction3DContract()
     QVERIFY2(qAbs(cam->viewCube().size().x() - vc0.size().x() * fWheel) < 1e-4, "dolly 因子生效（盒尺寸 × 1.10⁻¹）");
     QVERIFY2(qAbs(QChartWidget3D::wheelDollyFactor(120) - (1.0 / 1.10)) < 1e-12,
              "接线断言：滚轮 120 的 dolly 因子恰为 1.10⁻¹（helper 对字面常量）");
-    QCOMPARE(w.interactionFitCount(), 1);                // autoFit 开 → fit 恰 1 次
+    QCOMPARE(qchart_test::WidgetAccess::interactionFitCount(w), 1);                // autoFit 开 → fit 恰 1 次
     QVERIFY2(!qFuzzyCompare(cam->distance(), dBefore), "autoFit 开：distance 随之重算");
     const qreal r1 = cam->viewCubeSize().length() * 0.5;
     QVERIFY2(qAbs(cam->distance() - r1 / qMax(qreal(0.05), qSin(qDegreesToRadians(cam->fov()) * 0.5))) < 1e-9,
@@ -816,17 +817,17 @@ void TestWidget3DSmoke::mouseInteraction3DContract()
                  && qAbs(cam->farPlane() - (cam->distance() + r1)) < 1e-9, "近/远面同步重算");
 
     cam->setAutoFit(false);                              // autoFit 关：dolly 生效但保留手调参数
-    w.resetDriveCounters();
+    qchart_test::WidgetAccess::resetDriveCounters(w);
     const QCube vc1 = cam->viewCube();
     const qreal d1 = cam->distance(), n1 = cam->nearPlane(), f1 = cam->farPlane();
     sendWheel3D(&w, pz, 120);
     QVERIFY2(qAbs(cam->viewCube().size().x() - vc1.size().x() * fWheel) < 1e-4, "autoFit 关：dolly 仍改视野盒");
     QCOMPARE(cam->distance(), d1); QCOMPARE(cam->nearPlane(), n1); QCOMPARE(cam->farPlane(), f1);
-    QCOMPARE(w.interactionFitCount(), 0);                // 关 → 不触发 fit
+    QCOMPARE(qchart_test::WidgetAccess::interactionFitCount(w), 0);                // 关 → 不触发 fit
     cam->setAutoFit(true);
 
     // ---- ③ 中键/右键拖动 = panViewCube（平移中心；不改盒尺寸、不 fit）----
-    w.resetDriveCounters();
+    qchart_test::WidgetAccess::resetDriveCounters(w);
     const QVector3D c0 = cam->viewCubeCenter();
     const QVector3D s0 = cam->viewCubeSize();
     const QPointF dp(24.0, 18.0);
@@ -837,7 +838,7 @@ void TestWidget3DSmoke::mouseInteraction3DContract()
     QVERIFY2(qAbs(cam->viewCubeCenter().x() - (c0.x() - dp.x() * kx)) < 1e-3, "pan：中心 Δx = -Δpx·kx");
     QVERIFY2(qAbs(cam->viewCubeCenter().y() - (c0.y() + dp.y() * ky)) < 1e-3, "pan：中心 Δy = +Δpy·ky");
     QVERIFY2(cam->viewCubeSize() == s0, "pan 不改视野盒尺寸");
-    QCOMPARE(w.interactionFitCount(), 0);                // pan 不触发 fit
+    QCOMPARE(qchart_test::WidgetAccess::interactionFitCount(w), 0);                // pan 不触发 fit
 
     // ---- ④ 开关关闭：鼠标事件零效果 ----
     w.setInteractionEnabled(false);
@@ -885,7 +886,7 @@ void TestWidget3DSmoke::mouseInteraction3DContract()
         w2.axisX3D()->setRange(-4.0, 4.0);                  // 三维轴范围驱动 → 重收集
         w2.grab();
         QCOMPARE(l->collectCount(), 3);
-        w2.relayout();                                      // 同几何 → 指纹不变 → 幂等（不重收集）
+        qchart_test::WidgetAccess::relayout(w2);                                      // 同几何 → 指纹不变 → 幂等（不重收集）
         QCOMPARE(l->collectCount(), 3);
         w2.grab();
         QCOMPARE(l->collectCount(), 3);

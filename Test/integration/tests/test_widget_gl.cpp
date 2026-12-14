@@ -1,6 +1,7 @@
 // test_widget_gl.cpp —— 批次 A widget GL 宿主冒烟（实窗验证）
 // 覆盖：QChartWidget 切 OpenGL 后端 → plotArea 对齐 QOpenGLWidget 子控件（GL 只画 plotArea 内）→
 //       host FBO readback 取证网格/轴出墨 + 宿主几何==plotArea（外部边框轴由外层画，区域互不重叠）。
+#include "../../support/WidgetAccess.h"
 #include "test_widget_gl.h"
 
 #include <QtTest>
@@ -90,7 +91,7 @@ void TestWidgetGl::glWidgetRenders()
     QVERIFY2(w.plotArea().width() > 100 && w.plotArea().height() > 100,
              "布局后 plotArea 应有效");
 
-    auto* host = qobject_cast<QOpenGLWidget*>(w.glHostWidget());
+    auto* host = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(w));
     QVERIFY2(host, "GL 后端应创建 plotArea 对齐的 QOpenGLWidget 宿主");
     QVERIFY2(host->isVisible(), "GL 宿主应可见");
 
@@ -400,7 +401,7 @@ void TestWidgetGl::glWidgetRenders()
         EccentricScene gs(true);
         QVERIFY2(QTest::qWaitForWindowExposed(&gs.w), "偏心场景 GL 窗口应暴露");
         for (int i = 0; i < 20; ++i) { QTest::qWait(20); if (gs.w.plotArea().width() > 0) break; }
-        auto* host2 = qobject_cast<QOpenGLWidget*>(gs.w.glHostWidget());
+        auto* host2 = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(gs.w));
         QVERIFY2(host2 && host2->isVisible(), "偏心场景应创建并显示 GL 宿主");
         QTest::qWait(200);
         const QImage eccFbo = host2->grabFramebuffer();
@@ -515,7 +516,7 @@ void TestWidgetGl::glWidgetRenders()
         AsymScene gs(true);                        // GL
         QVERIFY2(QTest::qWaitForWindowExposed(&gs.w), "非对称场景 GL 窗口应暴露");
         for (int i = 0; i < 20; ++i) { QTest::qWait(20); if (gs.w.plotArea().width() > 0) break; }
-        auto* hostA = qobject_cast<QOpenGLWidget*>(gs.w.glHostWidget());
+        auto* hostA = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(gs.w));
         QVERIFY2(hostA && hostA->isVisible(), "非对称场景应创建并显示 GL 宿主");
         QTest::qWait(200);
 
@@ -707,7 +708,7 @@ void TestWidgetGl::glWidgetRenders()
             T74Scene s(gl);
             QVERIFY2(QTest::qWaitForWindowExposed(&s.w), qPrintable(QString("[%1] 窗口应暴露").arg(be)));
             for (int i = 0; i < 20; ++i) { QTest::qWait(20); if (s.w.plotArea().width() > 0) break; }
-            auto* host = qobject_cast<QOpenGLWidget*>(s.w.glHostWidget());
+            auto* host = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(s.w));
             if (gl) {
                 QVERIFY2(host && host->isVisible(), "GL 模式应创建并显示 GL 宿主");
             }
@@ -835,9 +836,9 @@ void TestWidgetGl::glWidgetRenders()
         w.show();
         QVERIFY2(QTest::qWaitForWindowExposed(&w), "t82：GL 窗口应暴露");
         for (int i = 0; i < 20; ++i) { QTest::qWait(20); if (w.plotArea().width() > 0) break; }
-        auto* host82 = qobject_cast<QOpenGLWidget*>(w.glHostWidget());
+        auto* host82 = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(w));
         QVERIFY2(host82 && host82->isVisible(), "t82：GL 模式应创建并显示 GL 宿主");
-        QChartPlotAreaLayout* lay = w.plotAreaLayout();
+        QChartPlotAreaLayout* lay = qchart_test::WidgetAccess::plotAreaLayout(w);
         QVERIFY2(lay != nullptr, "t82：widget 应常驻 plotArea 布局");
         QCOMPARE(lay->host(), static_cast<QWidget*>(host82));
         auto pump = []() { for (int i = 0; i < 6; ++i) { QCoreApplication::processEvents(); QTest::qWait(10); } };
@@ -884,7 +885,7 @@ void TestWidgetGl::glWidgetRenders()
         // ④ 同一几何重复触发布局 ⇒ 不再调用 setGeometry
         const int applied = lay->applyCount();
         const int skipped = lay->skipCount();
-        for (int i = 0; i < 3; ++i) { lay->invalidate(); w.relayout(); }
+        for (int i = 0; i < 3; ++i) { lay->invalidate(); qchart_test::WidgetAccess::relayout(w); }
         pump();
         qInfo().noquote() << QString("t82 [GL] 同几何重复布局 ×3：apply %1 → %2（skip %3 → %4）")
                                  .arg(applied).arg(lay->applyCount()).arg(skipped).arg(lay->skipCount());
@@ -894,6 +895,6 @@ void TestWidgetGl::glWidgetRenders()
         // ⑤ 切回 CPU 后端：宿主从布局摘除后销毁（布局不再持有已销毁控件）
         w.setRenderBackend(QChartAbstractWidget::RenderBackend::QPainter);
         QCOMPARE(lay->host(), static_cast<QWidget*>(nullptr));
-        QVERIFY2(w.glHostWidget() == nullptr, "切回 CPU 后应销毁 GL 宿主");
+        QVERIFY2(qchart_test::WidgetAccess::glHostWidget(w) == nullptr, "切回 CPU 后应销毁 GL 宿主");
     }
 }

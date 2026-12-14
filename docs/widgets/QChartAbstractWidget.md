@@ -2,7 +2,7 @@
 
 ## 1. 类概述
 
-**目标参考 · 单活动层**　模块 `widgets`，头文件 [QChartAbstractWidget.h](../../include/core/QChartAbstractWidget.h)。继承 `QWidget`。抽象类，供应用通过指针或引用统一操作二维、三维图表。直接派生限于库内的 [QChartWidget](QChartWidget.md) 和 [QChartWidget3D](QChartWidget3D.md)。尚未落地的接口见第 8 节。
+**目标参考 · 单活动层**　模块 `widgets`，头文件 [QChartAbstractWidget.h](../../include/widgets/QChartAbstractWidget.h)。继承 `QWidget`。抽象类，供应用通过指针或引用统一操作二维、三维图表。直接派生限于库内的 [QChartWidget](QChartWidget.md) 和 [QChartWidget3D](QChartWidget3D.md)。尚未落地的布局接口见第 9 节。
 
 Widget 选择当前展示的层，协调布局、输入和绘制设备。Layer 组织系列并持有相机。要切换数据组合，使用 `setLayer()`。要改变拖动行为，继承对应维度的 Widget。要调整留白，配置 [QChartLayout](../layouts/QChartLayout.md)。
 
@@ -35,7 +35,7 @@ void preview(QChartAbstractWidget& chart, QChartAbstractLayer* candidate)
 | `ChartDimension dimension() const` | 工具栏根据 `D2` 或 `D3` 显示对应操作，不必检查具体类名 |
 | `QChartAbstractLayer* layer() const` | 属性面板取得当前选择。没有活动层时为空。必要轴丢失时仍可取得原层以便检查 |
 | `QList<QChartAxis*> axes() const` | 按绑定顺序枚举活动轴。无层或缺轴时返回空列表，避免编辑半组轴 |
-| `virtual const QChartAbstractProjection* projection() const` | 通用面板读取当前映射。只读指针不可跨投影替换保存 |
+| `virtual const QChartAbstractProjection* projection() const = 0` | 通用面板读取当前映射。只读指针不可跨投影替换保存 |
 | `RenderBackend renderBackend() const` | 回显所选后端，不用于探测 GL 上下文是否就绪 |
 | `bool isInteractionEnabled() const` | 查询用户开关。实际分发还要求挂接有效 |
 | `QChartLayout* chartLayout() const`（目标） | 获取随 Widget 存续的布局，配置基础边距。不要删除或替换它 |
@@ -67,7 +67,7 @@ void preview(QChartAbstractWidget& chart, QChartAbstractLayer* candidate)
 | `virtual void onWheel(QWheelEvent* e)` | 解释滚轮增量和修饰键。见[二维滚轮示例](QChartWidget.md) |
 | `virtual QMarginsF additionalMargins() const`（目标） | 默认四边为零。根据字体等输入返回有限、非负的额外占位。测量时不发起新布局，不依赖尚未确定的最终矩形 |
 | `virtual void drawExternalContent(QPainter& painter)` | 基类默认空实现。绘制标题等外部内容时保存并恢复画笔状态。二维父类还要绘制边框轴 |
-| `virtual QColor sceneBackgroundColor() const` | 默认白色。可读取主题并返回底色，不在查询中修改数据。GL 宿主清屏颜色见第 8 节 |
+| `virtual QColor sceneBackgroundColor() const` | 默认白色。可读取主题并返回底色，不在查询中修改数据。GL 宿主清屏颜色见 [GlPlotWidget 第 8 节](GlPlotWidget.md) |
 | `void scheduleRepaint()` | 外观变化但尺寸不变时请求重绘。非虚，协调父控件与可见 GL 宿主，不置脏布局或系列 |
 | `void requestLayout()`（目标） | 字体、标题高度等改变空间需求时，使布局失效并安排重绘。非虚，不要求同步得到新矩形 |
 
@@ -111,7 +111,7 @@ void preview(QChartAbstractWidget& chart, QChartAbstractLayer* candidate)
 |---|---|
 | `void mousePressEvent(QMouseEvent*)`、`void mouseMoveEvent(QMouseEvent*)`、`void mouseReleaseEvent(QMouseEvent*)`、`void wheelEvent(QWheelEvent*)` | 均为 `override final`。检查开关与挂接后分发给对应钩子，保留 Qt 默认 `event()` 路径 |
 | `void resizeEvent(QResizeEvent*) override final` | 尺寸变化时请求重新布局，不在这里重复计算相机 |
-| `virtual void onPlotAreaChanged(const QRectF& newPlotArea)` | 有效矩形变化或新层需要首次适配时进入维度分支 |
+| `virtual void onPlotAreaChanged(const QRectF& newPlotArea) = 0` | 有效矩形变化或新层需要首次适配时进入维度分支 |
 | `void paintEvent(QPaintEvent*) override final`、`void runFrame(QPaintDevice* device, bool gl)` | 父控件与友元 `GlPlotWidget` 共用帧保护。设备只在本次调用有效 |
 | `void paintContents()` | 协调背景、CPU 场景和父控件外部内容。无有效层仍清背景 |
 | `void pushContextToLayers()` | 注入当前投影、绘图区和背景，不复用旧挂接的环境 |
@@ -139,8 +139,11 @@ scheduleRepaint()
 
 [生命周期与异常顺序](../design/object_lifecycle_contract.md) · [失效传播及二次置脏](../design/invalidation_contract.md) · [S1 实测](../testing/S1_widget_lifecycle.md) · [GL 宿主](GlPlotWidget.md)
 
-## 8. 实现差异与验收（临时）
+## 8. 待讨论的问题
 
-- [当前实现](../../src/core/QChartAbstractWidget.cpp)仍在帧准备时执行 `relayout()`、`calculatePlotArea()` 和 `layoutGlHost()`。`m_plotArea`、`m_layoutDirty`、`m_plotAreaLayout` 及四个 `m_margin*` 的迁移见布局篇。目标 `chartLayout()`、`requestLayout()`、`additionalMargins()` 尚未提供。
-- 收回构造和内部流程权限，公开只读 `projection()`，删除 `onBeforePaint()`。`glHostWidget()`、`plotAreaLayout()` 和 `m_glHostWidgetRaw` 当前用于内部观测，迁移前保留 S1 等价验证手段。
-- 当前关闭交互只写开关。验证拖动中禁用、换层再启用均不沿用旧起点。自定义手势的取消通知尚待讨论。
+**如何通知自定义手势被取消？** 内置拖动在换层或禁用交互时结束。可以为派生类增加取消钩子，也可以由独立的交互对象跟踪手势。前者容易复用现有事件入口，但要保证内置清理无法被跳过。后者便于复用，需明确交互对象与挂接的寿命。用拖动中换层、关闭再开启交互检验。
+
+## 9. 实现差异与待办事项（临时）
+
+- [当前实现](../../src/widgets/QChartAbstractWidget.cpp)仍在帧准备时执行 `relayout()`、`calculatePlotArea()` 和 `layoutGlHost()`。`m_plotArea`、`m_layoutDirty`、`m_plotAreaLayout` 及四个 `m_margin*` 的迁移见布局篇。目标 `chartLayout()`、`requestLayout()`、`additionalMargins()` 尚未提供。
+- 当前仍由 Widget 提供 `setMargins(left, top, right, bottom)` 与 `marginLeft()`、`marginTop()`、`marginRight()`、`marginBottom()`。布局迁移后由布局对象统一管理。

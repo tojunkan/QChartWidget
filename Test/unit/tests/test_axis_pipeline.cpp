@@ -767,7 +767,7 @@ void TestAxisPipeline::glAnchorTierResolution()
     QVERIFY2(freeInProbe.visible, "hybrid 旁路：锚点像素落在 plotArea 内 → 可见（预研语义）");
 
     // ===== t75：标签避让确定性（绝对容差 ε + 写死优先序 右→下→左→上 + 迟滞 + 状态有界）=====
-    // 契约见 include/core/QChartRenderer.h。索引：0=Right 1=Bottom 2=Left 3=Top。
+    // 契约见 include/renderers/QChartRenderer.h。索引：0=Right 1=Bottom 2=Left 3=Top。
     // 夹具：显式锚点标签（tier1），锚点像素由 world→pixel 精确控制（plotArea 400×400、viewRect [-10,10]²
     // ⇒ 像素 = 200 + 20·x）。四边余量：L=x、R=400−x、T=y、B=400−y；选边 = "余量最大的一侧"（标签朝空旷侧摆）。
     {

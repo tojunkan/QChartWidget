@@ -2,7 +2,7 @@
 
 ## 1. 类概述
 
-**目标参考 · 三维分支**　模块 `widgets`，头文件 [QChartWidget3D.h](../../include/core/QChartWidget3D.h)。直接继承 [QChartAbstractWidget](QChartAbstractWidget.md)。可实例化、可派生，与 [QChartWidget](QChartWidget.md) 共享容器接口。二维的窗口矩形和边框轴接口不适用于本类。
+**目标参考 · 三维分支**　模块 `widgets`，头文件 [QChartWidget3D.h](../../include/widgets/QChartWidget3D.h)。直接继承 [QChartAbstractWidget](QChartAbstractWidget.md)。可实例化、可派生，与 [QChartWidget](QChartWidget.md) 共享容器接口。二维的窗口矩形和边框轴接口不适用于本类。
 
 本类提供三轴范围、三维投影、相机取景和轨道交互。绘制后端独立选择，三维图表也可以使用 QPainter。
 
@@ -38,7 +38,7 @@ QChartWidget3D* makeCloud(QWidget* parent)
 | `QChartLayer3D* layer3D() const` | 向活动层添加内容。查询与 `layer()` 指向同一对象，无选择时为空 |
 | `QChartAxis* axisX3D() const`、`axisY3D() const`、`axisZ3D() const` | 调整指定方向的标题、范围或刻度。缺任一必要轴时三者均为空，此时层仍可查询 |
 | `QChartCamera3D* camera3D()`、`const QChartCamera3D* camera3D() const` | 调整姿态或只读检查镜头。相机归层持有，无层时为空。换层后重新查询 |
-| `const QChartProjection3D* projection3D() const`、`const QChartAbstractProjection* projection() const override final` | 三维算法和通用面板分别借用同一映射。后者为目标公开接口 |
+| `const QChartProjection3D* projection3D() const`、`const QChartAbstractProjection* projection() const override final` | 三维算法和通用面板分别借用同一映射。 |
 | `QCube dataBounds3D() const` | 查询三轴 Numeric 范围，要求轴组完整。无层返回默认构造的盒 |
 | `QCube viewCube() const` | 取得相机的世界空间视野盒。无相机时返回默认构造的盒。视野盒不包含观察姿态 |
 | `QChartLayer3D::GridMode gridMode3D() const` | 菜单回显当前网格模式。无层时返回 `FaceLine`，不可据此判断是否挂接 |
@@ -110,7 +110,7 @@ protected:
 - `void updateAxes(const QCube& viewCube)` 先确认完整挂接与有效逆算结果，再在反馈保护内写三轴范围。
 - `void onPlotAreaChanged(const QRectF& newPlotArea) override final` 按新宽高比调整自动镜头。窗口尺寸变化保留观察姿态。
 - `void endInteraction() override final` 停止环绕或平移，禁止旧起点影响下一层。
-- 诊断查询 `int plotAreaFitCount() const`、`int plotAreaFitChangeCount() const`、`int interactionFitCount() const` 配合 `void resetDriveCounters()` 使用。测试前归零，用于区分“解算后值未变”和“未执行解算”。
+- 测试通过 [WidgetAccess](../../Test/support/WidgetAccess.h) 的 `plotAreaFitCount()`、`plotAreaFitChangeCount()`、`interactionFitCount()` 和 `resetDriveCounters()` 观测驱动次数，传入目标 Widget 引用。
 
 ## 6. 核心运行机制
 
@@ -128,6 +128,6 @@ protected:
 
 [通用挂接与后端](QChartAbstractWidget.md) · [GL 宿主](GlPlotWidget.md) · [S1 三维销毁与降级](../testing/S1_widget_lifecycle.md)
 
-## 8. 实现差异与验收（临时）
+## 8. 待讨论的问题
 
-[当前实现](../../src/core/QChartWidget3D.cpp)的通用 `projection()` 为 private，诊断计数接口仍公开。调整权限时保留等价观测能力。校验自动与手动镜头、同尺寸重挂、缺轴停用及 W13、W14、W28。S1 不覆盖所有三维镜头参数和投影几何。
+**手动镜头切换投影时应保留哪些观察参数？** 现有路径优先保留世界视野盒。若提供按新数据域重新取景的选项，需要区分是否重设姿态、是否覆盖手调距离。可用关闭自动适配、旋转后切换映射的场景比较两种行为。

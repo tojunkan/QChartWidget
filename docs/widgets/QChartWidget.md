@@ -2,7 +2,7 @@
 
 ## 1. 类概述
 
-**目标参考 · 二维分支**　模块 `widgets`，头文件 [QChartWidget.h](../../include/core/QChartWidget.h)。公开继承 [QChartAbstractWidget](QChartAbstractWidget.md)，可实例化、可继续派生。默认使用直角坐标投影，初始无活动层。通用挂接、后端和绘制接口见基类。
+**目标参考 · 二维分支**　模块 `widgets`，头文件 [QChartWidget.h](../../include/widgets/QChartWidget.h)。公开继承 [QChartAbstractWidget](QChartAbstractWidget.md)，可实例化、可继续派生。默认使用直角坐标投影，初始无活动层。通用挂接、后端和绘制接口见基类。
 
 二维 Widget 让应用在轴数值范围、Cartesian 窗口和屏幕像素之间转换。图表的内容由 `QChartLayer` 组织，实际观察窗口保存在层的相机中。
 
@@ -43,7 +43,7 @@ QChartWidget* makePlot(QWidget* parent)
 |---|---|
 | `QRectF dataBounds() const` | 由活动轴的最小、最大数值组装，适合回显范围编辑框。它不扫描系列求极值。无层时为空矩形 |
 | `QRectF viewRect() const` | 相机当前观察的 Cartesian 矩形，适合保存视图书签。无层时为空矩形 |
-| `const QChartAbstractProjection* projection() const override final`（目标可见性） | 借用当前投影，供映射检查。更换后重新查询 |
+| `const QChartAbstractProjection* projection() const override final` | 借用当前投影，供映射检查。更换后重新查询 |
 
 矩形的 `left()/right()` 表示 X 范围，`top()/bottom()` 是 Y 的两个数值端点。不要据此推断屏幕 Y 轴正方向。非线性映射的包围矩形往返可能扩大范围。缺轴时先检查 `axes()`，不要把残留的相机窗口当成可绘制的保证。
 
@@ -132,6 +132,6 @@ protected:
 
 [基类生命周期](QChartAbstractWidget.md) · [边框轴占位](../layouts/QChartLayout.md) · [挂接与延迟回调验收](../testing/S1_widget_lifecycle.md)
 
-## 8. 实现差异与验收（临时）
+## 8. 待讨论的问题
 
-[当前实现](../../src/core/QChartWidget.cpp)仍有空的 `onBeforePaint()` 和只转调 `relayout()` 的 `layoutAxes()`，目标删除两者。`projection()` 仍为 protected，内部覆写尚未全部锁定。迁移时通过基类查询读取活动层和绘图区，回归同尺寸换层、边框轴占位和 W27 的旧窗口回写。
+**边框轴与外部装饰是否需要独立入口？** 当前覆写必须显式调用父类才能保留边框轴。单一入口允许完全替换，分开后可以避免添加标题时误删轴，但需要约定覆盖顺序和裁剪。结合 Legend 与顶部轴共存时的占位再决定。

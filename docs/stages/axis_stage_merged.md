@@ -97,19 +97,19 @@ QChartDemo（Test/demos：test.cpp 参数化主程序 + demo_axis.cpp）：
 | 4 | QDateTimeAxis | axes/2d | docs/axes/QDateTimeAxis.md | 六段 | v1 |
 | 5 | QBarCategoryAxis | axes/2d | docs/axes/QBarCategoryAxis.md | 六段 | v1 |
 | 6 | QChartAxes3D | axes/3d | docs/axes/QChartAxes3D.md | 六段（非 Q_OBJECT 编排器；信号/事件章节为空） | v2 |
-| 7 | QChartAbstractCamera | core | docs/core/QChartAbstractCamera.md | 六段 | v1 |
-| 8 | QChartCamera（2D） | core | docs/core/QChartCamera.md | 六段 | v1 |
-| 9 | QChartCamera3D | core | docs/core/QChartCamera3D.md | 六段 | v2 |
-| 10 | QChartAbstractWidget | core | docs/core/QChartAbstractWidget.md | 六段（纯容器） | v2 |
-| 11 | QChartWidget（2D 容器） | core | docs/core/QChartWidget.md | 六段 | v2 |
-| 12 | QChartWidget3D | core | docs/core/QChartWidget3D.md | 六段（3D 容器形态） | v2 |
-| 13 | QChartScene | core | docs/core/QChartScene.md | 六段（无信号/事件） | v1 |
-| 14 | QChartPrimitive | core | docs/core/QChartPrimitive.md | 六段（无信号/事件） | v1 |
-| 15 | QChartTextLabel | core | docs/core/QChartTextLabel.md | 六段（无信号/事件） | v1 |
-| 16 | QChartRenderer | core | docs/core/QChartRenderer.md | 六段 | v1 |
-| 17 | QPainterChartRenderer | core | docs/core/QPainterChartRenderer.md | 六段（3D 分支恢复后，v2 修订） | v2 修订 |
-| 18 | QOpenGLChartRenderer | core | docs/core/QOpenGLChartRenderer.md | 六段（HiDPI/DPR + 3D 通路，v2 修订） | v2 修订 |
-| 19 | QChartGL | core | docs/core/QChartGL.md | 六段（全静态） | v1 |
+| 7 | QChartAbstractCamera | core | docs/cameras/QChartAbstractCamera.md | 六段 | v1 |
+| 8 | QChartCamera（2D） | core | docs/cameras/QChartCamera.md | 六段 | v1 |
+| 9 | QChartCamera3D | core | docs/cameras/QChartCamera3D.md | 六段 | v2 |
+| 10 | QChartAbstractWidget | core | docs/widgets/QChartAbstractWidget.md | 六段（纯容器） | v2 |
+| 11 | QChartWidget（2D 容器） | core | docs/widgets/QChartWidget.md | 六段 | v2 |
+| 12 | QChartWidget3D | core | docs/widgets/QChartWidget3D.md | 六段（3D 容器形态） | v2 |
+| 13 | QChartScene | core | docs/scene/QChartScene.md | 六段（无信号/事件） | v1 |
+| 14 | QChartPrimitive | core | docs/scene/QChartPrimitive.md | 六段（无信号/事件） | v1 |
+| 15 | QChartTextLabel | core | docs/scene/QChartTextLabel.md | 六段（无信号/事件） | v1 |
+| 16 | QChartRenderer | core | docs/renderers/QChartRenderer.md | 六段 | v1 |
+| 17 | QPainterChartRenderer | core | docs/renderers/QPainterChartRenderer.md | 六段（3D 分支恢复后，v2 修订） | v2 修订 |
+| 18 | QOpenGLChartRenderer | core | docs/renderers/QOpenGLChartRenderer.md | 六段（HiDPI/DPR + 3D 通路，v2 修订） | v2 修订 |
+| 19 | QChartGL | core | docs/renderers/QChartGL.md | 六段（全静态） | v1 |
 | 20 | QChartLayer | layers | docs/layers/QChartLayer.md | 六段（相机归层语义，v2 修订） | v2 修订 |
 | 21 | QChartLayer3D | layers/3d | docs/layers/QChartLayer3D.md | 六段 | v2 |
 | 22 | QChartAbstractProjection | projection | docs/projection/QChartAbstractProjection.md | 六段 | v1 |

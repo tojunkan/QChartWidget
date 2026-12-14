@@ -40,4 +40,4 @@ None.
 | Name | Description | Parameters | Connected slots | Related Classes |
 | :---: | :---: | :---: | :---: | :---: |
 | `dataChanged` | 数据变化。 | — | `QChartWidget`（seriesAdded 连线 → invalidateForeground） | `QChartWidget` |
-| `renderOverrideChanged` | 覆盖层变化。 | — | `QChartWidget`（连线 → invalidateForeground，src/core/QChartWidget.cpp:96-97） | `QChartWidget` |
+| `renderOverrideChanged` | 覆盖层变化。 | — | `QChartWidget`（连线 → invalidateForeground，src/widgets/QChartWidget.cpp:96-97） | `QChartWidget` |

@@ -24,7 +24,7 @@ QDataPoint3D ─[axisX/Y/Z::toNumeric]→ qreal×3 ─[projection3D::toWorld]→
             ─[camera3D::project（viewProjectionMatrix·clip→clipToScreen+viewDepth）]→ QChartProjectedPoint
 ```
 
-**注入点**：`QChartLayer3D::collectPrimitives` / GL `buildBatches`（src/core/QOpenGLChartRenderer.cpp）对每个系列调用：
+**注入点**：`QChartLayer3D::collectPrimitives` / GL `buildBatches`（src/renderers/QOpenGLChartRenderer.cpp）对每个系列调用：
 
 ```cpp
 const ProjectFn3D fn = g->makeProjectFn(scene.camera3D, scene.plotArea);

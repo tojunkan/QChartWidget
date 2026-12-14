@@ -1,4 +1,5 @@
 // test_widget_smoke.cpp —— S0 竖线冒烟：CPU widget→layer→axis→renderer→像素
+#include "../../support/WidgetAccess.h"
 #include "test_widget_smoke.h"
 
 #include <QtTest>
@@ -63,7 +64,7 @@ void TestWidgetSmoke::cpuContainerRenders()
     QCOMPARE(inkIn(image, dprRect(corner, dpr)), 0);
 
     QCOMPARE(widget.renderBackend(), QChartAbstractWidget::RenderBackend::QPainter);
-    QVERIFY(widget.glHostWidget() == nullptr);
+    QVERIFY(qchart_test::WidgetAccess::glHostWidget(widget) == nullptr);
     QVERIFY(layer->collectCount() >= 1);
 }
 
@@ -140,4 +141,40 @@ void TestWidgetSmoke::deferredInvalidation()
     widget.grab();
     QCOMPARE(a.calls, 3);
     QCOMPARE(b.calls, 2);
+}
+
+namespace {
+template<class Widget>
+class CustomWidget : public Widget
+{
+public:
+    int paints = 0;
+    void refresh() { this->scheduleRepaint(); }
+protected:
+    void onWheel(QWheelEvent* e) override { Widget::onWheel(e); }
+    void drawExternalContent(QPainter& painter) override
+    {
+        Widget::drawExternalContent(painter);
+        ++paints;
+    }
+};
+}
+
+void TestWidgetSmoke::widgetExtensions()
+{
+    CustomWidget<QChartWidget> flat;
+    CustomWidget<QChartWidget3D> spatial;
+    QVERIFY(flat.projection());
+    QCOMPARE(spatial.projection(), spatial.projection3D());
+    flat.show();
+    spatial.show();
+    QTRY_VERIFY(flat.paints && spatial.paints);
+    const int a = flat.paints, b = spatial.paints;
+    flat.refresh();
+    spatial.refresh();
+    QTRY_VERIFY(flat.paints > a && spatial.paints > b);
+    WidgetAccess::resetDriveCounters(spatial);
+    spatial.resize(300, 600);
+    WidgetAccess::relayout(spatial);
+    QVERIFY(WidgetAccess::plotAreaFitCount(spatial) > 0);
 }

@@ -42,7 +42,7 @@ None.（QObject）
 ## Signals:
 | Name | Description | Parameters | Connected slots | Related Classes |
 | :---: | :---: | :---: | :---: | :---: |
-| `dataChanged` | 数据变化（append/insert/remove/replace/clear/setPoints）。 | — | `QChartWidget`（addLayer seriesAdded 连线 → invalidateForeground，src/core/QChartWidget.cpp:84 附近） | `QChartWidget` |
+| `dataChanged` | 数据变化（append/insert/remove/replace/clear/setPoints）。 | — | `QChartWidget`（addLayer seriesAdded 连线 → invalidateForeground，src/widgets/QChartWidget.cpp:84 附近） | `QChartWidget` |
 | `renderOverrideChanged` | 覆盖层变化。 | — | `QChartWidget`（连线 → invalidateForeground，:93-97） | `QChartWidget` |
 
 Notes:

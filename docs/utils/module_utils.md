@@ -8,7 +8,7 @@
 utils = **叶子工具集**：3D 数学纯函数（QChartMath）、日志分类（QChartDebug）、Data 空间值类型（QDataPoint/QDataPoint3D/QDataRect）、函数投影工具箱（ProjectionToolKit）。全部无 Q_OBJECT、无 moc；除 ProjectionToolKit 外不依赖任何库内模块（纯叶子）。
 
 - 依赖：ProjectionToolKit → `projection`（QFunctionalProjection/QChartProjectionFactory）；其余无。
-- 被依赖：全库（QChartMath 被 core/axes/series 使用；QChartDebug 被各模块日志使用；值类型被 series 使用）。
+- 被依赖：全库（QChartMath 被 widgets/axes/series 使用；QChartDebug 被各模块日志使用；值类型被 series 使用）。
 
 ## 2. 文件与类清单
 

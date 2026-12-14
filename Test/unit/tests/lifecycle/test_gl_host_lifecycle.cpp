@@ -1,3 +1,4 @@
+#include "../../../support/WidgetAccess.h"
 #include "test_gl_host_lifecycle.h"
 #include "lifecycle_helpers.h"
 
@@ -12,7 +13,7 @@ bool startGL(Chart& c)
 {
     c.widget.setRenderBackend(Backend::OpenGL);
     if (!firstFrame(c.widget)) return false;
-    auto* gl = qobject_cast<QOpenGLWidget*>(c.widget.glHostWidget());
+    auto* gl = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(c.widget));
     return gl && gl->isValid() && !gl->grabFramebuffer().isNull();
 }
 } // namespace
@@ -24,7 +25,7 @@ void TestGlHostLifecycle::projectionReplacedWithPendingGLFrame()
     Chart c;
     QVERIFY(c.attach());
     QVERIFY(startGL(c));
-    c.widget.glHostWidget()->update();
+    qchart_test::WidgetAccess::glHostWidget(c.widget)->update();
     auto next = std::make_unique<QPolarProjection>();
     auto* expected = next.get();
     c.widget.setProjection(std::move(next));
@@ -42,7 +43,7 @@ void TestGlHostLifecycle::glHostDestroyedWithWidget()
         Chart c;
         QVERIFY(c.attach());
         QVERIFY(startGL(c));
-        host = c.widget.glHostWidget();
+        host = qchart_test::WidgetAccess::glHostWidget(c.widget);
         host->update();
     }
     QVERIFY(!host);
@@ -56,7 +57,7 @@ void TestGlHostLifecycle::parentAndMemberDoubleOwnership()
     auto c = std::make_unique<Chart>();
     QVERIFY(c->attach());
     QVERIFY(startGL(*c));
-    QPointer<QWidget> host(c->widget.glHostWidget());
+    QPointer<QWidget> host(qchart_test::WidgetAccess::glHostWidget(c->widget));
     QVERIFY(host && host->parentWidget() == &c->widget);
     QSignalSpy destroyed(host.data(), &QObject::destroyed);
     c.reset();
@@ -74,17 +75,17 @@ void TestGlHostLifecycle::switchBackendWithPendingFrame()
     QVERIFY(firstFrame(c->widget));
     c->widget.update();
     QVERIFY(startGL(*c));
-    QPointer<QWidget> old(c->widget.glHostWidget());
+    QPointer<QWidget> old(qchart_test::WidgetAccess::glHostWidget(c->widget));
     QSignalSpy retired(old.data(), &QObject::destroyed);
     old->update();
     c->widget.setRenderBackend(Backend::QPainter);
     processEvents(50);
-    QVERIFY(!old && !c->widget.glHostWidget());
+    QVERIFY(!old && !qchart_test::WidgetAccess::glHostWidget(c->widget));
     QCOMPARE(retired.size(), 1);
     QVERIFY(c->widget.layer() == c->layer && c->canPan());
     QVERIFY(startGL(*c));
     QVERIFY(c->widget.layer() == c->layer);
-    QSignalSpy last(c->widget.glHostWidget(), &QObject::destroyed);
+    QSignalSpy last(qchart_test::WidgetAccess::glHostWidget(c->widget), &QObject::destroyed);
     c.reset();
     QCOMPARE(last.size(), 1);
     QCOMPARE(retired.size(), 1);

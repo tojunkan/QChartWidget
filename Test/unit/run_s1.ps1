@@ -38,5 +38,8 @@ $results = foreach ($row in $inventory) {
     [pscustomobject]@{Class=$class; Slot=$slot; Tag=$tag; Platform=$platform; Exit=$code; Status=$status; Log=$file}
 }
 $results | Export-Csv "$out/results.csv" -NoTypeInformation -Encoding utf8
+# Publish completed runs, including failures. Keep machine-specific logs local.
+$results | Select-Object Class,Slot,Tag,Platform,Exit,Status |
+    Export-Csv (Join-Path $root 'docs/testing/S1_latest.csv') -NoTypeInformation -Encoding utf8
 $results | Group-Object Status | Select-Object Name,Count
 if ($results.Status -ne 'PASS') { exit 1 }

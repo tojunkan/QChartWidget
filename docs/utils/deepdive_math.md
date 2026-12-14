@@ -68,7 +68,7 @@ world = worldH.xyz / worldH.w
 | `perspectiveMatrix / orthographicMatrix` | include/utils/QChartMath.h（Qt 封装，集中约定 frustum 参数） |
 | `viewDepth` | include/utils/QChartMath.h |
 | `projectBatch / unproject` | include/utils/QChartMath.h |
-| 消费方：`QChartCamera3D::project` / `viewProjectionMatrix` | src/core/QChartCamera3D.cpp |
+| 消费方：`QChartCamera3D::project` / `viewProjectionMatrix` | src/cameras/QChartCamera3D.cpp |
 
 ## 5. 边界与陷阱
 

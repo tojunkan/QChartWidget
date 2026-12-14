@@ -5,6 +5,7 @@
 //   QChartDemo axis3d gl
 // 环境变量 QCHART_DEMO_SHOT=1：show 后 ~400ms 对每个已显示窗口 grab 存 demo_<name>.png
 //   并自动退出（GL 后端 offscreen 无窗口暴露 → 跳过该窗口并记录，保证自动化不挂死）。
+#include "../support/WidgetAccess.h"
 #include "demos.h"
 #include "QChartAbstractWidget.h"
 #include "QChartWidget.h"
@@ -99,7 +100,7 @@ int main(int argc, char* argv[])
                 // GL 后端额外存宿主 FBO（axis3d gl 出图硬证据；axis 无 GL 宿主则跳过）
                 if (rec.backend == DemoBackend::Gl) {
                     if (auto* cw = qobject_cast<QChartWidget*>(rec.w)) {
-                        if (auto* host = qobject_cast<QOpenGLWidget*>(cw->glHostWidget())) {
+                        if (auto* host = qobject_cast<QOpenGLWidget*>(qchart_test::WidgetAccess::glHostWidget(*cw))) {
                             const QString fboFile =
                                 QStringLiteral("demo_%1_glhost.png").arg(rec.name);
                             const bool ok2 = host->grabFramebuffer().save(fboFile);

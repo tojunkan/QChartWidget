@@ -40,8 +40,8 @@
 |---|---|---|---|---|
 | D1 | include/projection/QChartProjection.h:12 | `//Q_LOGGING_CATEGORY(logProjection, "chart.projection")` 注释掉死行（Phase 0/1 遗留；logProjection 已在 QChartDebug.h 正式声明） | ④ | **改代码**（删行）或维持 |
 | D2 | include/projection/QChartProjection.h 全文件 | `<summary>` XML 风格注释 + 制表符/空格混排（Phase 0/1 风格遗留，其余头为 // 风格） | ④（风格，非行为） | **维持**（低优先级；如需统一另行处理） |
-| D3 | include/core/QChartGL.h:5-6 头注释 | 「shader 编译属实现③ t44，本任务留接口 + 引用计数骨架，**program() 暂返回 nullptr 占位**」——t42 时代注释；t44 已实现 program() | ④（过时注释） | **改代码**（更新头注释为现状） |
-| D4 | src/core/QOpenGLChartRenderer.cpp:100 注释 | 「③ Overlay（billboard 标签/图例，§6）**属 t46**」——t46 已完成且 overlay 已在 GlHost::paintGL 实现（QChartWidget3D.cpp:53-64） | ④（过时注释） | **改代码**（更新注释，或删除该行） |
+| D3 | include/renderers/QChartGL.h:5-6 头注释 | 「shader 编译属实现③ t44，本任务留接口 + 引用计数骨架，**program() 暂返回 nullptr 占位**」——t42 时代注释；t44 已实现 program() | ④（过时注释） | **改代码**（更新头注释为现状） |
+| D4 | src/renderers/QOpenGLChartRenderer.cpp:100 注释 | 「③ Overlay（billboard 标签/图例，§6）**属 t46**」——t46 已完成且 overlay 已在 GlHost::paintGL 实现（QChartWidget3D.cpp:53-64） | ④（过时注释） | **改代码**（更新注释，或删除该行） |
 | D5 | ROADMAP.md:232/236（Phase 2 完成项验收文字） | :232「dolly/**panTarget/fitToBounds**、Q_PROPERTY(**position/lookAt/fovY**)」——R5 前 API 名（现为 panViewCube/setViewCubeToFit + viewCubeCenter/Size/yaw/pitch/fovY）；:236「交互（左键 orbit / 滚轮 dolly / **右键 pan**）」——R6 无平移手势后过时 | ④（过时表述） | **改文档**（按 R5/R6 现状更新；:249 同节已是正确 R6 表述） |
 | D6 | Test/demos/demo_line3d.cpp:1 | 「3D 参数螺旋线（动态：**相机沿路径移动**）」——措辞与 R5 派生相机模型略松（动画实为 viewCubeCenter+yaw，:4-5 已正确说明） | ④（措辞） | **维持+记录**（第 4-5 行已澄清）或改注释 |
 | D7 | ROADMAP.md:157 历史差距表 | 「图例（仅接口注释，未实现）· 主题/调色板（硬编码）」——Phase 1 起点历史记录，早已实现 | ④（历史存档） | **维持**（历史记录；如需可加"（历史起点，已实现）"注） |
