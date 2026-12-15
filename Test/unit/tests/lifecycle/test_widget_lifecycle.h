@@ -1,4 +1,5 @@
 #pragma once
+
 #include <QObject>
 
 class TestWidgetLifecycle : public QObject
@@ -8,12 +9,8 @@ private slots:
     void rejectParentlessLayer_data();
     void rejectParentlessLayer();
     void layerReplacementDisconnectsOldView();
-    void layerBoundToForeignAxes_data();
-    void layerBoundToForeignAxes();
-    void replaceLayerWithDifferentAxes();
     void attachOnce();
     void unsetKeepsChildren();
-    void reattachUsesAxisRange();
     void rejectNullArguments_data();
     void rejectNullArguments();
     void rejectIncompatibleLayer_data();
@@ -24,4 +21,14 @@ private slots:
     void rejectStructuralReentry_data();
     void rejectStructuralReentry();
     void ignoreStaleCallback();
+    void emptyWidget_data();
+    void emptyWidget();
+    void rejectProjection();
+    void parameterScope();
+    void shareAcrossDimensions_data();
+    void shareAcrossDimensions();
+    void clearKeepsGrid();
+    void replaceProvider();
+    void providerReentry_data();
+    void providerReentry();
 };

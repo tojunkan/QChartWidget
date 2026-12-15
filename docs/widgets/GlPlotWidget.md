@@ -2,9 +2,9 @@
 
 ## 1. 类概述
 
-**目标参考 · 库内部类**　模块 `widgets`，内部头文件 [GlPlotWidget.h](../../src/widgets/GlPlotWidget.h)，实现 [GlPlotWidget.cpp](../../src/widgets/GlPlotWidget.cpp)。继承 `QOpenGLWidget`，由 [QChartAbstractWidget](QChartAbstractWidget.md) 专用，不提供第三方构造或继承入口。类声明为 `final`。
+**单活动层版 · 库内部类**　模块 `widgets`，内部头文件 [GlPlotWidget.h](../../src/widgets/GlPlotWidget.h)，实现 [GlPlotWidget.cpp](../../src/widgets/GlPlotWidget.cpp)。继承 `QOpenGLWidget`，由 [QChartAbstractWidget](QChartAbstractWidget.md) 专用，不提供第三方构造或继承入口。类声明为 `final`。
 
-GlPlotWidget 是与绘图区对齐的 OpenGL 子控件。它提供绘制设备、准备视口和清屏，渲染器解释 Scene 并提交几何。轴的数据翻译、布局计算和图层选择仍由各自的对象负责。
+GlPlotWidget 是与绘图区对齐的 OpenGL 子控件。它提供绘制设备、准备视口和清屏，渲染器解释 Scene 并提交几何。Layer 收集网格和系列，父 Widget 选择活动层并协调布局。
 
 ## 2. 基本使用
 
@@ -24,13 +24,13 @@ void useOpenGL(QChartAbstractWidget& chart, bool enabled)
 
 ## 3. 公共接口 · 用户
 
-本类没有面向应用的公共成员。通过 `renderBackend()` 查看用户选择，通过 `plotArea()` 取得图表逻辑坐标中的可绘制区域。后端选择不代表上下文初始化成功。修改标题、轴或系列时使用各自的操作入口，无需单独刷新子控件。
+本类没有面向应用的公共成员。通过 `renderBackend()` 查看用户选择，通过 `plotArea()` 取得图表逻辑坐标中的可绘制区域。后端选择不代表上下文初始化成功。修改标题、网格或系列时使用各自的操作入口，无需单独刷新子控件。
 
 ## 4. 扩展接口 · 开发者
 
 本类不开放可写状态或覆写点。`initializeGL()`、`resizeGL()`、`paintGL()` 虽为 protected，调用方是 Qt。图表开发者通过父类的 `scheduleRepaint()` 请求更新，通过具体 Widget 的输入钩子处理鼠标。宿主设置 `WA_TransparentForMouseEvents`，这个属性只影响鼠标投递，与颜色缓冲的透明度无关。
 
-父控件的 `drawExternalContent()` 适合绘图区外的标题和边框轴。它没有覆盖 GL 子控件的保证。需要跟随数据点移动的标签应随场景提交，不要用父控件在同一像素位置补画一次。
+父控件的 `drawExternalContent()` 适合绘图区外的标题和外部装饰。它没有覆盖 GL 子控件的保证。需要跟随数据点移动的标签应随场景提交，不要用父控件在同一像素位置补画一次。
 
 ## 5. 内部实现 · 库作者
 
@@ -59,12 +59,14 @@ void useOpenGL(QChartAbstractWidget& chart, bool enabled)
 
 | 工作 | QPainter 路径 | OpenGL 路径 |
 |---|---|---|
-| 窗口背景、外部边框轴 | 父 Widget | 父 Widget |
+| 窗口背景与外围内容 | 父 Widget | 父 Widget |
 | 绘图区底色 | 父控件背景 | 宿主清理颜色缓冲，写入不透明底色 |
-| 场景网格、轴线和系列 | CPU 渲染器绘入父设备 | GL 渲染器在宿主上下文中提交几何 |
+| 场景网格和外部系列 | CPU 渲染器绘入父设备 | GL 渲染器在宿主上下文中提交几何 |
 | 场景标签 | QPainter 绘入父设备 | QPainter 绘入透明图像，再在宿主内合成 |
 
 宿主进入 `paintGL()` 后取得 OpenGL 4.3 Core 函数表，按设备像素设定 viewport，清颜色和深度缓冲，传递本帧 DPR，再进入父控件的 GL 帧路径。无可绘制层时仍需清除旧画面。使用透明标签图像可以保留下面的几何，绘图区底色则必须独立处理。
+
+**首帧与尺寸变化。** Qt 可能先调用子控件的 `paintGL()`。父控件的 `runFrame()` 先消费待办布局并适配相机，再读取参数、收集场景。布局提交给宿主后，其实际几何和帧缓冲仍可能稍晚更新。截图验收要等宿主几何匹配 `plotArea().toRect()` 且已完成该尺寸的帧合成。取数完成不能证明图像已经可读。
 
 ### 6.2 三套坐标的换算
 
@@ -72,7 +74,7 @@ void useOpenGL(QChartAbstractWidget& chart, bool enabled)
 
 | 使用者 | 单位和原点 | 示例 |
 |---|---|---|
-| Camera、边框轴与鼠标 | 父 Widget 左上角，逻辑像素 | 标签落点 (180, 120) |
+| Camera、外围标记与鼠标 | 父 Widget 左上角，逻辑像素 | 标签落点 (180, 120) |
 | 宿主标签画笔 | 子控件左上角，逻辑像素 | 减去 (80, 20) 后得到 (100, 100) |
 | GL viewport | 帧缓冲设备像素 | 宿主尺寸为 700 × 500 时，视口为 1050 × 750 |
 
@@ -87,9 +89,9 @@ void useOpenGL(QChartAbstractWidget& chart, bool enabled)
 
 启用时先创建渲染器和宿主，安装布局引用后显示。父控件和宿主分别请求更新。停用时先撤销布局项和事件过滤器，在有效上下文中清理 GL 批次，再释放宿主和后端引用。父控件整体退出时同样必须在成员销毁前清理资源，不能依赖子对象销毁顺序。
 
-## 7. 相关文档
+## 7. 相关类与参考文档
 
-[布局和宿主几何](../layouts/QChartLayout.md) · [父控件帧调度](QChartAbstractWidget.md) · [标签合成实现](../../src/renderers/QOpenGLChartRenderer.cpp#L215) · [S1 GL 用例](../../Test/unit/tests/lifecycle/test_gl_host_lifecycle.cpp)
+[布局和宿主几何](../layouts/QChartLayout.md) · [父控件帧调度](QChartAbstractWidget.md) · [标签合成实现](../../src/renderers/QOpenGLChartRenderer.cpp) · [首帧采集示例](../../prototype/grid.cpp) · [S1 GL 用例](../../Test/unit/tests/lifecycle/test_gl_host_lifecycle.cpp)
 
 ## 8. 待讨论的问题
 

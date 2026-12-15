@@ -1,7 +1,6 @@
 // QChartRenderer.h —— 渲染器抽象接口 + 场景快照
 // 职责：把「场景快照」画到任意 QPaintDevice（QWidget / QImage / QPixmap / 打印机等）。
 // render() 只依赖快照 + 目标 device，不反向依赖 QChartWidget。
-// 未来 Phase 3 的 QOpenGLChartRenderer 与此接口并列（Series 吐绘制命令/场景图，GL 消费）。
 #ifndef QCHARTRENDERER_H
 #define QCHARTRENDERER_H
 
@@ -14,36 +13,16 @@
 #include <QVector3D>
 #include <QPainterPath>
 #include <Qt>
-#include "QChartAbstractProjection.h"   // ViewCube（QChartScene::viewCube 按值）
+#include "QChartAbstractProjection.h"
 #include "QChartCamera.h"
 #include "QChartPrimitive.h"
 #include "QChartTextLabel.h"
 #include "QChartScene.h"
 #include "QChartDebug.h"   // 脏变量观测（chart.dirty）
 
-class QChartAxis;
-class QChartLayer;
-class QChartAbstractProjection;
-class QChartLegend;
-class QChartAbstractSeries;
+
 class QChartCamera3D;
-class QChartLayer3D;
 class QPaintDevice;
-
-// ===== 3D 图元（design_3d.md §7.3 / design_3d_axes.md §7.1，D-3D-9 / D-3D-10 ③）=====
-// painter's algorithm 命令缓冲雏形：Renderer 3D 路径收集 → 深度排序（depth 降序=远→近）→ 绘制。
-// depth 由 ProjectFn3D 全链闭包（Layer3D 组装）返回直接填充（= camera project 的 viewDepth，-viewZ，越大越远）。
-// 分层（§7.1，v2 定案）：Grid 与 Series 统一深度排序（Grid 项 depth 减 kGridDepthBias 保证同深度系列优先）；
-// ForegroundDecor 恒后画（盒边/spine/刻度点，不与系列/网格比较深度）。
-
-/// 网格深度偏置（§7.2，painter 版 polygon offset）：Grid 项 depth -= kGridDepthBias，
-/// 保证同深度处系列优先（z-fighting 时系列赢）。t29 Renderer 应用。
-// static constexpr qreal kGridDepthBias = 1e-3;
-
-/// 3D billboard 文本标签（design_3d_axes.md §6.2；t27 Layer3D 收集、t29 Renderer 绘制）
-
-// 场景快照：render 时由 QChartWidget 组装。
-// projection 已解析临时投影优先级（tempProjection ? tempProjection : projection）。
 
 class QChartRenderer
 {
@@ -58,14 +37,9 @@ public:
     /// 步骤 1（收集）由 Widget 在调用前完成，Scene 已填充 Numeric 数据
     /// 步骤 2（变换+裁剪）由基类执行
     /// 步骤 3（图元绘制）和步骤 4（标签绘制）由子类实现
-    void render(QChartScene& scene, QPaintDevice* device);
+    void render(const QChartScene& scene, QPaintDevice* device);
 
-    /// 渲染器**无状态**：没有"要不要重跑某一步"的旗标。
-    /// 变换由每段的 `cartValid` 决定要不要算（见 QChartScene.h / 契约 S11），裁剪每帧全量。
-
-    // ===== t75：标签自动避让状态（迟滞）只读查询（测试/诊断入口；契约见下方 drawLabel 注释）=====
-    /// 标签稳定身份键（当前实现 = 字号 + 文字；图层已按契约把组号盖进 label.sourceId，
-    /// 待标签绘制调用点进入可改范围后可直接切换为 sourceId 键）
+    // 每个后端独立维护标签避让状态。
     static QString labelAvoidKey(const QString& text, qreal fontSize = 10.0);
     /// 该身份上一次选中的避让边（0=Right 1=Bottom 2=Left 3=Top；-1 = 无记录）
     int labelAvoidSide(const QString& key) const;
@@ -153,7 +127,6 @@ protected:
     virtual void onRenderEnd(QPaintDevice* device) { Q_UNUSED(device); }
 
     // 内部状态：**没有**。渲染器不持有任何"脏/no-脏"状态——
-    // 要不要重算由段的 cartValid 决定，裁剪每帧全量。m_visibilityCache 也已删除
     // （裁剪结果直接写回 QChartPrimitive::visible，契约 S6）。
 
     /// t75：避让状态 LRU 裁剪（超过 kAvoidMaxEntries 时丢弃最久未更新条目）

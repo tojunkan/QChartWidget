@@ -68,7 +68,7 @@ public:
     Ray unproject(const QPointF& pixel, const QRectF& plotArea) const override;
 
 private:
-    QRectF m_viewRect;
+    QRectF m_viewRect{0, 0, 10, 10};
     ViewRectFitMode m_fitMode = ViewRectFitMode::Preserve;
     FitStrategy m_fitStrategy = FitStrategy::KeepCenter;
     qreal m_scale = 1.0;

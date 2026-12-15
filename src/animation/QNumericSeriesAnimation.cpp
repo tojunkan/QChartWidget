@@ -1,6 +1,6 @@
 // QNumericSeriesAnimation.cpp —— 数值点集动画实现
 #include "QNumericSeriesAnimation.h"
-#include "QXYSeries.h"
+#include "QPointSeries.h"
 #include <QDebug>
 
 QNumericSeriesAnimation::QNumericSeriesAnimation(QObject* parent)

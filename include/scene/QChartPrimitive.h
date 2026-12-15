@@ -1,5 +1,6 @@
 #pragma once
 #include <QColor>
+#include <QVector>
 #include <QVector3D>
 #include <QRectF>
 struct QChartPrimitive
@@ -21,18 +22,13 @@ struct QChartPrimitive
     };
     Type type = Type::Point;
 
-    // ===== 标识 =====
-    // ★ 图元身上**没有任何编号**。它是谁产出的、属于第几段，全由它所在的 QChartSegment 表达
-    //   （段自带 owner）；拾取只要"哪一段"，段号就是 seriesSegments 的下标，不需要图元级编号。
-    //   历史上这里有过 sourceId / dataIndex / id 等字段，段化之后一并删除，别再往回加。
-
     // ---- 样式 ----
     QColor color;               // 主色（线条/边框/点色）
     QColor fillColor;           // 填充色（Rect/Ellipse/Polygon/Mesh 用）
     float penWidth = 1.0f;      // 线宽（像素）
     float markerSize = 4.0f;    // Point 标记大小（半径，像素）
 
-    // ===== Numeric 空间（收集时由 Axis 数值化后填入） =====
+    // ===== Numeric 空间（由 Series 提供） =====
     // Point
     QVector3D numA{0, 0, 0};
 
@@ -56,7 +52,7 @@ struct QChartPrimitive
     // 结构与 Numeric 一一对应
     QVector3D cartA{0, 0, 0};
     QRectF cartRect{0, 0, 0, 0};
-    Type cartType = Type::Point;  // valid only while the enclosing segment is cartValid
+    Type cartType = Type::Point;  // 仅在后端变换后的工作副本中有效
     QVector<QVector3D> cartVerts;
     QVector<int> cartIndices;   // 通常直接复用 numIndices，仅在变换后需要重排时使用
 

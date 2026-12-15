@@ -89,8 +89,7 @@ void QOpenGLChartRenderer::cullAndResolveLabels(QChartScene& scene)
         }
     };
 
-    for (QChartSegment& seg : scene.axisSegments) resolveSegment(seg);
-    for (QChartSegment& seg : scene.seriesSegments) resolveSegment(seg);
+    for (QChartSegment& seg : scene.batches) resolveSegment(seg);
 }
 
 void QOpenGLChartRenderer::drawPrimitives(QChartScene& scene,
@@ -220,9 +219,7 @@ void QOpenGLChartRenderer::drawLabels(QChartScene& scene, QPaintDevice* device)
     painter.setClipRect(plotArea);
 
     QVector<const QChartTextLabel*> flat;
-    for (const QChartSegment& s : scene.axisSegments)
-        for (const QChartTextLabel& l : s.labels) flat.append(&l);
-    for (const QChartSegment& s : scene.seriesSegments)
+    for (const QChartSegment& s : scene.batches)
         for (const QChartTextLabel& l : s.labels) flat.append(&l);
 
     for (const QChartTextLabel* lp : flat) {
@@ -249,8 +246,7 @@ void QOpenGLChartRenderer::buildBatches(const QChartScene& scene)
 {
     clearBatches();
     int baseId = 0;
-    uploadBatches(scene.axisSegments, baseId);     // 先轴：垫在下面
-    uploadBatches(scene.seriesSegments, baseId);   // 后系列：盖在上面
+    uploadBatches(scene.batches, baseId);   // 后系列：盖在上面
 }
 
 void QOpenGLChartRenderer::uploadBatches(const QVector<QChartSegment>& segs, int& baseId)

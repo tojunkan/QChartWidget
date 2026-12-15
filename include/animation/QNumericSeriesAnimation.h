@@ -8,15 +8,15 @@
 #include <QPointF>
 #include <functional>
 
-class QXYSeries;
+class QPointSeries;
 
 class QNumericSeriesAnimation : public QChartAnimation {
     Q_OBJECT
 public:
     explicit QNumericSeriesAnimation(QObject* parent = nullptr);
 
-    void setTargetSeries(QXYSeries* series) { m_series = series; }
-    QXYSeries* targetSeries() const { return m_series; }
+    void setTargetSeries(QPointSeries* series) { m_series = series; }
+    QPointSeries* targetSeries() const { return m_series; }
 
     // ── 模式 A：终点插值 ──
     void setSourcePoints(const QVector<QPointF>& numericPts) { m_srcPoints = numericPts; }
@@ -32,7 +32,7 @@ protected:
     void animate(qreal alpha) override;
 
 private:
-    QXYSeries* m_series = nullptr;
+    QPointSeries* m_series = nullptr;
     QVector<QPointF> m_srcPoints;    // alpha=0 的快照点集（Numeric空间）
     QVector<QPointF> m_dstPoints;    // alpha=1 的目标点集
     QVector<QPointF> m_tempPoints;   // 当前帧的插值点集

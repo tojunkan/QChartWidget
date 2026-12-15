@@ -9,15 +9,15 @@
 #include <memory>
 
 #include "ChartDimension.h"
+#include "QChartParameters.h"
 #include <functional>
 namespace qchart_test { struct WidgetAccess; }
-class QChartAxis;
-class QChartAbstractLayer;   // 4a：层列表改抽象层类型（二维/三维层公共基类）
+class QChartAbstractLayer;
 class QChartAbstractProjection;
 class QPainterChartRenderer;
 class QOpenGLChartRenderer;
 class GlPlotWidget;
-class QChartPlotAreaLayout;   // t82：GL 宿主几何布局（直通式；见 QChartPlotAreaLayout.h）
+class QChartPlotAreaLayout;
 
 class QPainter;
 class QPaintDevice;
@@ -42,9 +42,9 @@ public:
     void setRenderBackend(RenderBackend backend);
     RenderBackend renderBackend() const { return m_renderBackend; }
     ChartDimension dimension() const { return m_dimension; }
+    const QChartParameters* parameters() const { return &m_parameters; }
     void setLayer(QChartAbstractLayer* layer);
     void unsetLayer();
-    QList<QChartAxis*> axes() const;
     QChartAbstractLayer* layer() const;
     QRectF plotArea() const { return m_plotArea; }
 
@@ -81,8 +81,7 @@ private:
     bool structureLocked() const;
     virtual void onPlotAreaChanged(const QRectF& newPlotArea) = 0;
 
-    using Attachment = std::function<void()>;
-    virtual Attachment prepareAttachment(QChartAbstractLayer*) = 0;
+    virtual bool acceptsLayer(QChartAbstractLayer*) const = 0;
     virtual void endInteraction() = 0;
     template<class Callback>
     auto forAttachment(Callback callback)
@@ -95,12 +94,11 @@ private:
     QRectF calculatePlotArea() const;
     void renderLayers(QPaintDevice* device);
     void renderLayersGL(QPaintDevice* device);
-    void pushContextToLayers();
 
-    QPointer<QChartAbstractLayer> m_layer;   // 唯一图层（非持有；QPointer 兜底先于 widget 销毁）
+    QPointer<QChartAbstractLayer> m_layer;
     QRectF m_plotArea;
     bool m_layoutDirty = true;
-    bool m_interactionEnabled = true;   // 4f：最小交互开关（默认开；关闭后鼠标事件零效果）
+    bool m_interactionEnabled = true;
 
     qreal m_marginLeft   = 20.0;
     qreal m_marginTop    = 20.0;
@@ -108,12 +106,13 @@ private:
     qreal m_marginBottom = 20.0;
 
     std::unique_ptr<QPainterChartRenderer> m_cpuRenderer;
-    std::unique_ptr<QOpenGLChartRenderer> m_glRenderer;   // OpenGL 后端激活时创建
-    std::unique_ptr<GlPlotWidget> m_glHost;               // OpenGL 后端激活时创建（plotArea 对齐）
-    QChartPlotAreaLayout* m_plotAreaLayout = nullptr;     // t82：宿主几何布局（常驻；归 widget 所有）
+    std::unique_ptr<QOpenGLChartRenderer> m_glRenderer;
+    std::unique_ptr<GlPlotWidget> m_glHost;
+    QChartPlotAreaLayout* m_plotAreaLayout = nullptr;
     RenderBackend m_renderBackend = RenderBackend::QPainter;
 
     const ChartDimension m_dimension;
+    QChartParameters m_parameters{this};
     QList<QMetaObject::Connection> m_bindings;
     quint64 m_attachmentId = 0;
     bool validateBinding();
@@ -122,9 +121,10 @@ private:
     void runFrame(QPaintDevice* device, bool gl);
     void paintContents();
     bool m_fitPending = false;
-    void detach(bool keepLayer = false);
+    void detach();
+    void notifyBindingChanged(QChartAbstractLayer* previous);
+    bool replaceProjection(const QChartAbstractProjection* projection);
 
-    // Qt event entry points
     void paintEvent(QPaintEvent*) override final;
     void resizeEvent(QResizeEvent*) override final;
     void mousePressEvent(QMouseEvent*) override final;
@@ -136,4 +136,4 @@ private:
 
 };
 
-#endif // QCHARTABSTRACTWIDGET_H
+#endif
