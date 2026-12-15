@@ -25,9 +25,6 @@ constexpr int   kAvoidMaxEntries    = 256;    // 状态表 LRU 上限（防无�
 QString QChartRenderer::labelAvoidKey(const QString& text, qreal fontSize)
 {
     // 稳定身份：标签每帧重建，故以"内容 + 字号"作键（同一场景内同一刻度文字恒定）。
-    // ★ 图层已按契约把组号盖进 label.sourceId（二维 addSpine / 三维 addLine），待标签绘制调用点
-    //   （QPainterChartRenderer::drawLabels2D/3D、QOpenGLChartRenderer::drawLabels）进入可改范围时，
-    //   把组号透传进来替换本代理键即可（一处改动，语义不变）。
     return QString::number(fontSize, 'g', 6) + QLatin1Char('|') + text;
 }
 
@@ -59,8 +56,10 @@ void QChartRenderer::pruneAvoidState()
     for (int i = 0; i < drop; ++i) m_labelAvoid.remove(ages[i].second);
 }
 
-void QChartRenderer::render(QChartScene& scene, QPaintDevice* device)
+void QChartRenderer::render(const QChartScene& input, QPaintDevice* device)
 {
+    // Backends resolve geometry and labels in a private, implicitly shared frame.
+    QChartScene scene = input;
     if (!device || !scene.camera || !scene.projection) {
         return;
     }
@@ -68,15 +67,12 @@ void QChartRenderer::render(QChartScene& scene, QPaintDevice* device)
     onRenderBegin(device);
 
     // 无状态：三步每次渲染都走。
-    //   · transform 内部按段 cartValid 跳过有效段（只有重建过的段会被重算）
     //   · cull 每帧全量（相机/plotArea 一动，所有图元的像素位置都变）
     transformNumericToCartesian(scene);
     cullAndResolveLabels(scene);
 
     int vis = 0, total = 0;
-    for (const QChartSegment& s : scene.axisSegments)
-        for (const QChartPrimitive& p : s.prims) { ++total; if (p.visible) ++vis; }
-    for (const QChartSegment& s : scene.seriesSegments)
+    for (const QChartSegment& s : scene.batches)
         for (const QChartPrimitive& p : s.prims) { ++total; if (p.visible) ++vis; }
     QCHART_DIRTY_MSG(QStringLiteral("renderer: cull 全量 -> visible=%1/%2").arg(vis).arg(total));
 
@@ -288,9 +284,7 @@ void QChartRenderer::drawLabels(QChartScene& scene, QPaintDevice* device)
     painter.setClipRect(plotArea);
 
     QVector<const QChartTextLabel*> flat;
-    for (const QChartSegment& s : scene.axisSegments)
-        for (const QChartTextLabel& l : s.labels) flat.append(&l);
-    for (const QChartSegment& s : scene.seriesSegments)
+    for (const QChartSegment& s : scene.batches)
         for (const QChartTextLabel& l : s.labels) flat.append(&l);
 
     for (const QChartTextLabel* lp : flat) {

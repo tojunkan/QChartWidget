@@ -1,154 +1,75 @@
-// QChartAbstractLayer.cpp —— 图层抽象基类实现（4a：维度无关公共部分）
 #include "QChartAbstractLayer.h"
-#include "QChartAbstractSeries.h"
-#include "QChartAxis.h"
-#include <QPointer>
-#include <QScopedValueRollback>
 #include <utility>
+#include "QChartAbstractWidget.h"
+#include "QChartAbstractSeries.h"
 
-QChartAbstractLayer::QChartAbstractLayer(ChartDimension dimension, QObject* parent)
-    : QObject(parent), m_dimension(dimension)
+QChartAbstractLayer::QChartAbstractLayer(ChartDimension d, QChartAbstractWidget* parent)
+    : QObject(parent), m_dimension(d)
 {
 }
 
-QChartAbstractLayer::~QChartAbstractLayer()
+bool QChartAbstractLayer::addSeries(QChartAbstractSeries* s)
 {
-    for (const auto& handles : std::as_const(m_connections))
-        for (const auto& handle : handles) disconnect(handle);
-}
-
-void QChartAbstractLayer::watchAxes()
-{
-    for (auto* axis : boundAxes()) {
-        if (!axis) continue;
-        connect(axis, &QChartAxis::rangeChanged, this, &QChartAbstractLayer::invalidateAxis);
-        connect(axis, &QChartAxis::visibleChanged, this, &QChartAbstractLayer::invalidateAxis);
-        connect(axis, &QChartAxis::styleChanged, this, &QChartAbstractLayer::invalidateAxis);
-        connect(axis, &QChartAxis::tickCountChanged, this, &QChartAbstractLayer::invalidateAxis);
-        connect(axis, &QChartAxis::subTickCountChanged, this, &QChartAbstractLayer::invalidateAxis);
-        connect(axis, &QChartAxis::alignmentChanged, this, &QChartAbstractLayer::invalidateAxis);
-        connect(axis, &QObject::destroyed, this, [this] {
-            m_scene.axisSegments.clear();
-            m_scene.seriesSegments.clear();
-            invalidateAxis();
-        });
-    }
-}
-
-bool QChartAbstractLayer::hasCompleteAxes() const
-{
-    const auto axes = boundAxes();
-    return axes.size() == (dimension() == ChartDimension::D2 ? 2 : 3)
-        && !axes.contains(nullptr);
-}
-
-void QChartAbstractLayer::addSeries(QChartAbstractSeries* s)
-{
-    if (busy()) return qWarning("Series membership cannot change during rendering");
-    if (!s || s->dimension() != dimension()) {
-        qWarning("addSeries: null series or incompatible dimension");
-        return;
-    }
-    if (m_connections.contains(s)) return;
+    if (busy() || !s || s->thread() != thread() || !s->supportsDimension(dimension()))
+        return false;
+    if (m_connections.contains(s)) return true;
     m_series.append(s);
-    auto changed = [this, weak = QPointer<QChartAbstractSeries>(s)] {
-        if (weak) invalidateSeries(weak);
-    };
-    m_connections.insert(s, {
-        connect(s, &QChartAbstractSeries::dataChanged, this, changed),
-        connect(s, &QChartAbstractSeries::visibleChanged, this, changed),
-        connect(s, &QChartAbstractSeries::opacityChanged, this, changed),
-        connect(s, &QChartAbstractSeries::colorChanged, this, changed),
-        connect(s, &QObject::destroyed, this, [this, s, name = s->name()] {
-            removeSeries(s);
-            qWarning() << "QChartLayer: series" << name
-                       << "destroyed while attached; removed from layer";
-        })
+    Subscription sub;
+    sub.changed = connect(s, &QChartAbstractSeries::invalidated, this, &QChartAbstractLayer::invalidated);
+    sub.destroyed = connect(s, &QObject::destroyed, this, [this, s] {
+        // Never dereference the destroyed sender. Its address is only a membership key.
+        unregisterSeries(s);
+        emit invalidated();
     });
-    m_seriesListDirty = true;
-    invalidateSeries(s);
+    m_connections.insert(s, sub);
+    emit invalidated();
+    return true;
+}
+
+void QChartAbstractLayer::unregisterSeries(QChartAbstractSeries* s)
+{
+    const auto sub = m_connections.take(s);
+    disconnect(sub.changed);
+    disconnect(sub.destroyed);
+    m_series.removeOne(s);
 }
 
 void QChartAbstractLayer::removeSeries(QChartAbstractSeries* s)
 {
-    if (busy()) return qWarning("Series membership cannot change during rendering");
-    if (!m_series.removeOne(s)) return;
-    for (const auto& handle : m_connections.take(s)) disconnect(handle);
-    m_dirtySeries.remove(s);
-    for (auto& seg : m_scene.seriesSegments)
-        if (seg.owner == s) seg.owner = nullptr;
-    m_seriesListDirty = true;
-    if (scheduleRepaint) scheduleRepaint();
+    if (busy() || !m_connections.contains(s)) return;
+    unregisterSeries(s);
+    emit invalidated();
 }
 
 void QChartAbstractLayer::clearSeries()
 {
-    if (busy()) return qWarning("Series membership cannot change during rendering");
-    while (!m_series.isEmpty()) removeSeries(m_series.last());
-}
-
-bool QChartAbstractLayer::ensureSceneCollected()
-{
-    return !busy() && collectPending();
-}
-
-bool QChartAbstractLayer::collectPending()
-{
-    if (m_collecting || (!m_axisDirty && !m_seriesListDirty && m_dirtySeries.isEmpty()))
-        return false;
-    if (!hasCompleteAxes()) {
-        m_scene.axisSegments.clear();
-        m_scene.seriesSegments.clear();
-        return false;
+    if (busy() || m_series.isEmpty()) return;
+    for (const auto& sub : std::as_const(m_connections)) {
+        disconnect(sub.changed);
+        disconnect(sub.destroyed);
     }
-    QScopedValueRollback<bool> guard(m_collecting, true);
-    // Take the whole batch before invoking any extension. New requests stay live.
-    const bool axis = std::exchange(m_axisDirty, false);
-    const bool list = std::exchange(m_seriesListDirty, false);
-    QSet<QChartAbstractSeries*> dirty;
-    dirty.swap(m_dirtySeries);
-    if (axis) collectAxisPrimitives();
-    if (list || !dirty.isEmpty()) collectSeriesPrimitives(dirty);
-    ++m_collectCount;
-    return true;
+    m_connections.clear();
+    m_series.clear();
+    emit invalidated();
 }
 
-void QChartAbstractLayer::collectSeriesPrimitives(const QSet<QChartAbstractSeries*>& dirty)
+QChartScene QChartAbstractLayer::collect(const QRectF& area, const QColor& background) const
 {
-    if (!hasCompleteAxes()) {
-        m_scene.seriesSegments.clear();
-        return;
-    }
-    const auto axes = boundAxes();
-    auto& segments = m_scene.seriesSegments;
-    QHash<QObject*, qsizetype> index;
-    for (qsizetype i = 0; i < segments.size(); ++i)
-        index.insert(segments.at(i).owner, i);
-    QVector<QChartSegment> ordered;
-    ordered.reserve(m_series.size());
-    for (auto* s : std::as_const(m_series)) {
-        if (!dirty.contains(s)) {
-            auto old = index.constFind(s);
-            if (old != index.cend()) ordered.append(std::move(segments[*old]));
-            continue;
-        }
-        if (!s->isVisible()) continue;
-        QChartSegment seg;
-        seg.owner = s;
-        s->collectPrimitives(seg, axes[0], axes[1], axes.value(2));
-        if (!seg.prims.isEmpty() || !seg.labels.isEmpty())
-            ordered.append(std::move(seg));
-    }
-    segments.swap(ordered);
-}
+    QChartScene scene;
+    scene.camera = sceneCamera();
+    scene.projection = m_projection;
+    scene.plotArea = area;
+    scene.backgroundColor = background;
 
-// 默认不占边距（维度无关空实现；二维/三维层按自身轴绑定覆写）
-void QChartAbstractLayer::borderAxisSizeHint(const QFont& font, qreal& left, qreal& top,
-                                             qreal& right, qreal& bottom) const
-{
-    Q_UNUSED(font);
-    Q_UNUSED(left);
-    Q_UNUSED(top);
-    Q_UNUSED(right);
-    Q_UNUSED(bottom);
+    // A producer may destroy another registered object while generating its result.
+    QList<QPointer<QChartAbstractSeries>> sources;
+    sources.reserve(m_series.size());
+    for (auto* series : m_series) sources.append(series);
+    scene.batches.reserve(sources.size());
+    for (const auto& source : sources) {
+        if (source && source->isVisible())
+            scene.batches.append(source->snapshot());
+    }
+    scene.batches.removeIf([](const QChartSegment& batch) { return !batch.owner; });
+    return scene;
 }

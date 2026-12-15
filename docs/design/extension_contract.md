@@ -7,7 +7,9 @@
 | 需求 | 入口 | 交付与约束 |
 |---|---|---|
 | 将高维样本降为散点或从程序状态获取几何数据 | 外部处理过程或可选数据源 | 交付 Numeric 数据。允许批处理、有状态和不可逆算法 |
-| 将相同点集表达为折线或柱形 | Series | 交付只读图元与文字，声明支持维度。生成规则随 Series 扩展 |
+| 配置本层标准网格 | [QGridSeries](grid_series.md) | 直接读取本层只读参数，按维度和模式生成几何 |
+| 用折线自定义辅助网格 | QChartParameters + DataProvider + 折线 | 在 Numeric 空间选取等值线，断开不连续的路径，后端处理投影与细分 |
+| 将相同点集表达为折线或散点 | Series | 交付只读图元与文字，由消费环境适配坐标分量。生成规则随 Series 扩展 |
 | 以特定组件组合封装图表 | Layer | 组织成员并检查环境兼容性，优先复用既有 Series |
 | 实现新的坐标映射 | Projection | 定义映射、有效域和范围计算，明确可用后端 |
 | 自定义交互或外围绘制 | 具体 Widget 的受保护入口 | 使用公开操作修改状态，通过 `scheduleRepaint()` 请求绘制 |
@@ -15,7 +17,18 @@
 
 ## 2. 数据入口与参数读取
 
-普通用户可以直接构造 Series。开发者可以让多个 Series 消费同一处理结果。统一数据模型、处理图、Parameter 类均非强制前置条件。刻度、格式化也不属于每个输入算法都必须实现的能力。
+直接写入与供应函数是两种可替换的数据来源。调用者可以在外部完成任意分析，再交付点集或矩形。标量翻译、整点映射、整组结构转换可以按需组合，无需依次执行。只改变取数方式时保留原 Series。
+
+若只需一组自定义参考线，可复用普通折线。以下网格跟随指定层。`gridPoints` 由扩展提供，范围或绘图区无效时返回空点集。
+
+```cpp
+const auto* p = layer->parameters();
+grid.setDataProvider([p] { return gridPoints(*p); }, p);
+QObject::connect(p, &QChartParameters::dataBoundsChanged, &grid, &QLineSeries::invalidateData);
+QObject::connect(p, &QChartParameters::plotAreaChanged, &grid, &QLineSeries::invalidateData);
+```
+
+第二个参数约束回调寿命。依赖哪些变化由显式连接决定，换源时调用者应撤销旧连接。取数在 Series 所在线程同步执行，耗时分析宜在外部提前完成。供应期间拒绝逐项编辑，整体替换数据或清空时解除供应关系。
 
 视窗中心线需要区分两种意图。若它跟随指定的地图窗口，参数来源就是该窗口，两处显示同一结果。若每个窗口都要自己的中心线，结果依赖各自的环境，必须分开计算或分别实例化。没有声明这种区别之前，不能用最近一次绘制的窗口覆盖共享缓存。
 

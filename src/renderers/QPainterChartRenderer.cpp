@@ -48,135 +48,120 @@ void QPainterChartRenderer::transformNumericToCartesian(QChartScene& scene)
         }
     };
 
-    // ===== 部分变换的判据在这里 =====
-    // 只有 cartValid == false 的段才重算 cart*；其余段（视图变过、内容没变）一个字节不动。
-    // 失效来源只有两个：段被重建（新段默认 false）、投影变化（全体置 false）。
-    QVector<QChartSegment*> todo;
-    for (QChartSegment& s : scene.axisSegments) if (!s.cartValid) todo.append(&s);
-    for (QChartSegment& s : scene.seriesSegments) if (!s.cartValid) todo.append(&s);
-    const int skipped = scene.axisSegments.size() + scene.seriesSegments.size() - todo.size();
+    // Only the backend's working frame is mutable.
+    for (auto& batch : scene.batches) {
+        for (auto& prim : batch.prims) {
+            prim.cartType = prim.type;
+            switch (prim.type) {
+            case QChartPrimitive::Type::Point:
+                prim.cartA = proj->toCartesian(prim.numA);
+                break;
 
-    QVector<QChartPrimitive*> flat;
-    for (QChartSegment* s : todo)
-        for (QChartPrimitive& p : s->prims) flat.append(&p);
-
-    for (QChartPrimitive* pp : flat) {
-        QChartPrimitive& prim = *pp;
-        prim.cartType = prim.type;
-        switch (prim.type) {
-        case QChartPrimitive::Type::Point:
-            prim.cartA = proj->toCartesian(prim.numA);
-            break;
-
-        case QChartPrimitive::Type::Rect:
-        case QChartPrimitive::Type::Ellipse: {
-            if (isIdentity) {
-                prim.cartVerts.clear();
-                QVector3D tl = proj->toCartesian(
-                    QVector3D(prim.numRect.left(), prim.numRect.top(), 0.0f));
-                QVector3D br = proj->toCartesian(
-                    QVector3D(prim.numRect.right(), prim.numRect.bottom(), 0.0f));
-                prim.cartRect = QRectF(tl.x(), tl.y(), br.x() - tl.x(), br.y() - tl.y());
-            } else {
-                prim.cartType = QChartPrimitive::Type::Polygon;
-                const QRectF r = prim.numRect;
-                QVector<QVector3D> outline;
-                if (prim.type == QChartPrimitive::Type::Rect) {
-                    for (const auto& pt : {r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()})
-                        outline.append(QVector3D(pt));
+            case QChartPrimitive::Type::Rect:
+            case QChartPrimitive::Type::Ellipse: {
+                if (isIdentity) {
+                    prim.cartVerts.clear();
+                    QVector3D tl = proj->toCartesian(
+                        QVector3D(prim.numRect.left(), prim.numRect.top(), 0.0f));
+                    QVector3D br = proj->toCartesian(
+                        QVector3D(prim.numRect.right(), prim.numRect.bottom(), 0.0f));
+                    prim.cartRect = QRectF(tl.x(), tl.y(), br.x() - tl.x(), br.y() - tl.y());
                 } else {
-                    constexpr int sides = 32;
-                    for (int i = 0; i < sides; ++i) {
-                        const double angle = (2 * std::acos(-1.) / sides) * i;
-                        outline.append(QVector3D(r.center().x() + r.width() * .5 * std::cos(angle),
-                                                 r.center().y() + r.height() * .5 * std::sin(angle), 0));
+                    prim.cartType = QChartPrimitive::Type::Polygon;
+                    const QRectF r = prim.numRect;
+                    QVector<QVector3D> outline;
+                    if (prim.type == QChartPrimitive::Type::Rect) {
+                        for (const auto& pt : {r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()})
+                            outline.append(QVector3D(pt));
+                    } else {
+                        constexpr int sides = 32;
+                        for (int i = 0; i < sides; ++i) {
+                            const double angle = (2 * std::acos(-1.) / sides) * i;
+                            outline.append(QVector3D(r.center().x() + r.width() * .5 * std::cos(angle),
+                                                     r.center().y() + r.height() * .5 * std::sin(angle), 0));
+                        }
                     }
+                    prim.cartVerts.clear();
+                    for (int i = 0; i < outline.size(); ++i) {
+                        const auto& a = outline.at(i);
+                        const auto& b = outline.at((i + 1) % outline.size());
+                        subdivide(a, b, proj->toCartesian(a), proj->toCartesian(b), prim.cartVerts, i > 0);
+                    }
+                    prim.cartVerts.removeLast(); // polygon closes the last edge
+                    prim.cartA = proj->toCartesian(QVector3D(r.center()));
                 }
-                prim.cartVerts.clear();
-                for (int i = 0; i < outline.size(); ++i) {
-                    const auto& a = outline.at(i);
-                    const auto& b = outline.at((i + 1) % outline.size());
-                    subdivide(a, b, proj->toCartesian(a), proj->toCartesian(b), prim.cartVerts, i > 0);
-                }
-                prim.cartVerts.removeLast(); // polygon closes the last edge
-                prim.cartA = proj->toCartesian(QVector3D(r.center()));
+                break;
             }
-            break;
-        }
 
-        case QChartPrimitive::Type::Path: {
-            // 非线性投影下逐相邻段加密（Numeric 插点 → 逐点投影）
-            if (!isIdentity && prim.numVerts.size() >= 2) {
-                QVector<QVector3D> dense;
-                for (int j = 0; j + 1 < prim.numVerts.size(); ++j) {
-                    const QVector3D c0 = proj->toCartesian(prim.numVerts[j]);
-                    const QVector3D c1 = proj->toCartesian(prim.numVerts[j + 1]);
-                    subdivide(prim.numVerts[j], prim.numVerts[j + 1], c0, c1, dense, j > 0);
+            case QChartPrimitive::Type::Path: {
+                // 非线性投影下逐相邻段加密（Numeric 插点 → 逐点投影）
+                if (!isIdentity && prim.numVerts.size() >= 2) {
+                    QVector<QVector3D> dense;
+                    for (int j = 0; j + 1 < prim.numVerts.size(); ++j) {
+                        const QVector3D c0 = proj->toCartesian(prim.numVerts[j]);
+                        const QVector3D c1 = proj->toCartesian(prim.numVerts[j + 1]);
+                        subdivide(prim.numVerts[j], prim.numVerts[j + 1], c0, c1, dense, j > 0);
+                    }
+                    prim.cartVerts = dense;
+                } else {
+                    prim.cartVerts.resize(prim.numVerts.size());
+                    for (int j = 0; j < prim.numVerts.size(); ++j)
+                        prim.cartVerts[j] = proj->toCartesian(prim.numVerts[j]);
                 }
-                prim.cartVerts = dense;
-            } else {
+                prim.cartIndices = prim.numIndices;
+                break;
+            }
+
+            case QChartPrimitive::Type::Polygon:
+            case QChartPrimitive::Type::TriangleMesh:
+            case QChartPrimitive::Type::TriangleFan:
+            case QChartPrimitive::Type::TriangleStrip: {
                 prim.cartVerts.resize(prim.numVerts.size());
-                for (int j = 0; j < prim.numVerts.size(); ++j)
+                for (int j = 0; j < prim.numVerts.size(); ++j) {
                     prim.cartVerts[j] = proj->toCartesian(prim.numVerts[j]);
+                }
+                prim.cartIndices = prim.numIndices;
+                break;
             }
-            prim.cartIndices = prim.numIndices;
-            break;
-        }
 
-        case QChartPrimitive::Type::Polygon:
-        case QChartPrimitive::Type::TriangleMesh:
-        case QChartPrimitive::Type::TriangleFan:
-        case QChartPrimitive::Type::TriangleStrip: {
-            prim.cartVerts.resize(prim.numVerts.size());
-            for (int j = 0; j < prim.numVerts.size(); ++j) {
-                prim.cartVerts[j] = proj->toCartesian(prim.numVerts[j]);
-            }
-            prim.cartIndices = prim.numIndices;
-            break;
-        }
-
-        case QChartPrimitive::Type::Grid: {
-            // Grid：rows×cols 共享控制点表 → 逐点投影；**索引在这里一次性派生**
-            //（跳过控制点非有限的格子，与旧 TriangleMesh 收集期跳过的行为等价），
-            // 于是 draw 阶段可以与 TriangleMesh 共用同一条索引绘制路径。
-            prim.cartVerts.resize(prim.numVerts.size());
-            for (int j = 0; j < prim.numVerts.size(); ++j) {
-                prim.cartVerts[j] = proj->toCartesian(prim.numVerts[j]);
-            }
-            prim.cartIndices.clear();
-            const int rows = prim.rows;
-            const int cols = prim.cols;
-            if (rows >= 2 && cols >= 2 && prim.numVerts.size() == rows * cols) {
-                prim.cartIndices.reserve(6 * (rows - 1) * (cols - 1));
-                for (int r = 0; r + 1 < rows; ++r) {
-                    for (int c = 0; c + 1 < cols; ++c) {
-                        const int i00 = r * cols + c;      // 左上
-                        const int i01 = i00 + 1;           // 右上
-                        const int i10 = i00 + cols;        // 左下
-                        const int i11 = i10 + 1;           // 右下
-                        const QVector3D& a00 = prim.numVerts[i00];
-                        const QVector3D& a01 = prim.numVerts[i01];
-                        const QVector3D& a10 = prim.numVerts[i10];
-                        const QVector3D& a11 = prim.numVerts[i11];
-                        if (!std::isfinite(a00.x()) || !std::isfinite(a00.y()) || !std::isfinite(a00.z())
-                            || !std::isfinite(a01.x()) || !std::isfinite(a01.y()) || !std::isfinite(a01.z())
-                            || !std::isfinite(a10.x()) || !std::isfinite(a10.y()) || !std::isfinite(a10.z())
-                            || !std::isfinite(a11.x()) || !std::isfinite(a11.y()) || !std::isfinite(a11.z()))
-                            continue;
-                        prim.cartIndices << i00 << i10 << i01;
-                        prim.cartIndices << i01 << i10 << i11;
+            case QChartPrimitive::Type::Grid: {
+                // Grid：rows×cols 共享控制点表 → 逐点投影；**索引在这里一次性派生**
+                //（跳过控制点非有限的格子，与旧 TriangleMesh 收集期跳过的行为等价），
+                // 于是 draw 阶段可以与 TriangleMesh 共用同一条索引绘制路径。
+                prim.cartVerts.resize(prim.numVerts.size());
+                for (int j = 0; j < prim.numVerts.size(); ++j) {
+                    prim.cartVerts[j] = proj->toCartesian(prim.numVerts[j]);
+                }
+                prim.cartIndices.clear();
+                const int rows = prim.rows;
+                const int cols = prim.cols;
+                if (rows >= 2 && cols >= 2 && prim.numVerts.size() == rows * cols) {
+                    prim.cartIndices.reserve(6 * (rows - 1) * (cols - 1));
+                    for (int r = 0; r + 1 < rows; ++r) {
+                        for (int c = 0; c + 1 < cols; ++c) {
+                            const int i00 = r * cols + c;      // 左上
+                            const int i01 = i00 + 1;           // 右上
+                            const int i10 = i00 + cols;        // 左下
+                            const int i11 = i10 + 1;           // 右下
+                            const QVector3D& a00 = prim.numVerts[i00];
+                            const QVector3D& a01 = prim.numVerts[i01];
+                            const QVector3D& a10 = prim.numVerts[i10];
+                            const QVector3D& a11 = prim.numVerts[i11];
+                            if (!std::isfinite(a00.x()) || !std::isfinite(a00.y()) || !std::isfinite(a00.z())
+                                || !std::isfinite(a01.x()) || !std::isfinite(a01.y()) || !std::isfinite(a01.z())
+                                || !std::isfinite(a10.x()) || !std::isfinite(a10.y()) || !std::isfinite(a10.z())
+                                || !std::isfinite(a11.x()) || !std::isfinite(a11.y()) || !std::isfinite(a11.z()))
+                                continue;
+                            prim.cartIndices << i00 << i10 << i01;
+                            prim.cartIndices << i01 << i10 << i11;
+                        }
                     }
                 }
+                break;
             }
-            break;
-        }
+            }
         }
     }
-
-    // 算完就把这些段标为有效；下一帧若内容没变，它们会被整体跳过。
-    for (QChartSegment* s : todo) s->cartValid = true;
-    QCHART_DIRTY_MSG(QStringLiteral("  transform: 重算 %1 段 / 跳过 %2 段（valid）")
-                         .arg(todo.size()).arg(skipped));
 }
 
 // 步骤 2b：裁剪 + 标签解析
@@ -232,8 +217,7 @@ void QPainterChartRenderer::cullAndResolveLabels(QChartScene& scene)
         }
     };
 
-    for (QChartSegment& seg : scene.axisSegments) resolveSegment(seg);
-    for (QChartSegment& seg : scene.seriesSegments) resolveSegment(seg);
+    for (QChartSegment& seg : scene.batches) resolveSegment(seg);
 }
 
 // 步骤 3：图元绘制
@@ -268,9 +252,7 @@ void QPainterChartRenderer::drawPrimitives2D(QPainter& painter,
 
     // 段序展开：先轴段，后系列段；段内保持图元顺序（契约 S1）
     QVector<const QChartPrimitive*> flat;
-    for (const QChartSegment& s : scene.axisSegments)
-        for (const QChartPrimitive& p : s.prims) flat.append(&p);
-    for (const QChartSegment& s : scene.seriesSegments)
+    for (const QChartSegment& s : scene.batches)
         for (const QChartPrimitive& p : s.prims) flat.append(&p);
 
     for (const QChartPrimitive* pp : flat) {
@@ -369,9 +351,7 @@ void QPainterChartRenderer::drawPrimitives3D(QPainter& painter,
 
     // 1. 收集可见图元（段序展开成扁平表；深度排序只排这张表，不写回 scene）
     QVector<QChartPrimitive*> flat;
-    for (QChartSegment& s : scene.axisSegments)
-        for (QChartPrimitive& p : s.prims) if (p.visible) flat.append(&p);
-    for (QChartSegment& s : scene.seriesSegments)
+    for (QChartSegment& s : scene.batches)
         for (QChartPrimitive& p : s.prims) if (p.visible) flat.append(&p);
 
     // 1b. 逐图元算视图深度（只放在局部表里，不往 scene 上写任何东西）
@@ -533,9 +513,7 @@ void QPainterChartRenderer::drawLabels2D(QPainter& painter,
 
     // 标签按段收集（段序 = 绘制顺序）
     QVector<const QChartTextLabel*> flat;
-    for (const QChartSegment& s : scene.axisSegments)
-        for (const QChartTextLabel& l : s.labels) flat.append(&l);
-    for (const QChartSegment& s : scene.seriesSegments)
+    for (const QChartSegment& s : scene.batches)
         for (const QChartTextLabel& l : s.labels) flat.append(&l);
 
     for (const QChartTextLabel* lp : flat) {
@@ -566,9 +544,7 @@ void QPainterChartRenderer::drawLabels3D(QPainter& painter,
     const QRectF& plotArea = scene.plotArea;
 
     QVector<const QChartTextLabel*> flat;
-    for (const QChartSegment& s : scene.axisSegments)
-        for (const QChartTextLabel& l : s.labels) flat.append(&l);
-    for (const QChartSegment& s : scene.seriesSegments)
+    for (const QChartSegment& s : scene.batches)
         for (const QChartTextLabel& l : s.labels) flat.append(&l);
 
     for (const QChartTextLabel* lp : flat) {
