@@ -2,7 +2,7 @@
 #include "QChartWidget3D.h"
 #include "QLineSeries.h"
 #include "QBarSeries.h"
-#include "QChartLineSeries3D.h"
+#include "QLineSeries.h"
 #include "QPolarProjection.h"
 #include <QApplication>
 
@@ -65,7 +65,7 @@ int main(int argc, char** argv)
     CHECK(globe.parameters()->viewCube() == sphere->viewCube());
     CHECK(!globe.parameters()->viewRect().isValid());
     CHECK(sphere->parameters()->dataBounds3D() == sphere->dataBounds());
-    QChartLineSeries3D edge;
+    QLineSeries edge;
     edge.setDataProvider([p = sphere->parameters()] {
         auto box = p->dataBounds3D();
         return Points{box.min, box.max};

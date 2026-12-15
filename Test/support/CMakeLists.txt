@@ -4,11 +4,9 @@ add_library(QChartTestSupport STATIC
     Artifacts.cpp
     DataGenerators.cpp
     Events.cpp
-    Fixtures.cpp
     GL.cpp
     Observation.cpp
     Pixels.cpp
-    ProbeRenderer.cpp
 )
 set_target_properties(QChartTestSupport PROPERTIES AUTOMOC OFF)
 

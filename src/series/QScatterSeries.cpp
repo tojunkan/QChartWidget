@@ -2,7 +2,7 @@
 #include <cmath>
 
 QScatterSeries::QScatterSeries(const QString& name, QObject* parent)
-    : QXYSeries(name, parent) {
+    : QPointSeries(name, parent) {
 
     m_themeColor = QColor("#F44336");
 }

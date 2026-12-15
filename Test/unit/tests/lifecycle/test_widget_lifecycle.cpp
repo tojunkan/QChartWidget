@@ -1,78 +1,30 @@
 #include "test_widget_lifecycle.h"
 #include "lifecycle_helpers.h"
-#include "QCartesianProjection.h"
+#include "../../../support/LayerAccess.h"
+
 #include <thread>
 
 using namespace lifecycle;
 using namespace qchart_test;
+using Points = QVector<QVector3D>;
 
 namespace {
-// Require the old binding to remain usable even after rejection.
-void reject(Chart& c, QChartAbstractLayer* candidate)
+
+class Only2DLine final : public QLineSeries
 {
-    const auto axes = c.widget.axes();
-    const auto window = c.layer->camera()->viewRect();
-    auto* parent = candidate ? candidate->parent() : nullptr;
-    c.widget.setLayer(candidate);
-    QVERIFY(c.widget.layer() == c.layer);
-    QCOMPARE(c.widget.axes(), axes);
-    QCOMPARE(c.layer->camera()->viewRect(), window);
-    if (candidate) QCOMPARE(candidate->parent(), parent);
-    QVERIFY(c.canPan());
-}
-
-class EmptyLayer : public QChartAbstractLayer {
 public:
-    EmptyLayer(QChartAxis* x, QChartAxis* y, QObject* parent)
-        : QChartAbstractLayer(ChartDimension::D2, parent), pair{x, y} {}
-    QList<QChartAxis*> pair;
-    void collectAxisPrimitives() override {}
-    QList<QChartAxis*> boundAxes() const override { return pair; }
-    void recomputeDataBounds() override {}
-};
-
-class InvalidWindow : public QCartesianProjection {
-public:
-    QRectF computeViewRect(const QRectF&) const override { return {}; }
-};
-
-// Trigger a membership change during the axis stage, before series iteration.
-class AxisHook : public QChartLayer {
-public:
-    using QChartLayer::QChartLayer;
-    std::function<void()> callback;
-    void collectAxisPrimitives() override
+    Only2DLine() : QLineSeries(QStringLiteral("only2d")) {}
+    bool supportsDimension(ChartDimension d) const override
     {
-        QChartLayer::collectAxisPrimitives();
-        callback();
+        return d == ChartDimension::D2;
     }
 };
 
-class DuringCollect : public QScatterSeries {
-public:
-    mutable bool fired = false;
-    mutable int calls = 0;
-    std::function<void()> callback;
-    void collectPrimitives(QChartSegment& seg, const QChartAxis* x,
-                           const QChartAxis* y, const QChartAxis* z) const override
-    {
-        ++calls;
-        if (!fired) {
-            fired = true;
-            callback();
-        }
-        QScatterSeries::collectPrimitives(seg, x, y, z);
-    }
-};
-
-template<class W>
-auto tryUnset(W& widget, int) -> decltype(widget.unsetLayer(), bool())
+void expectAttachRejected()
 {
-    widget.unsetLayer();
-    return true;
+    QTest::ignoreMessage(QtWarningMsg, "Cannot attach incompatible layer");
 }
-template<class W>
-bool tryUnset(W&, long) { return false; }
+
 } // namespace
 
 // W08
@@ -89,8 +41,21 @@ void TestWidgetLifecycle::rejectParentlessLayer()
     QChartWidget other;
     Chart c;
     QVERIFY(c.attach());
-    QChartLayer candidate(c.x, c.y, foreign ? &other : nullptr);
-    reject(c, &candidate);
+    auto* candidate = new QChartLayer(foreign ? &other : nullptr);
+    const QPointer<QChartLayer> guard(candidate);
+    const auto window = c.layer->viewRect();
+    const auto widgetWindow = c.widget.parameters()->viewRect();
+
+    expectAttachRejected();
+    c.widget.setLayer(candidate);
+
+    QVERIFY(c.widget.layer() == c.layer);
+    QVERIFY(guard);
+    QCOMPARE(candidate->parent(), foreign ? static_cast<QObject*>(&other) : nullptr);
+    QCOMPARE(c.layer->viewRect(), window);
+    QCOMPARE(c.widget.parameters()->viewRect(), widgetWindow);
+    if (!foreign)
+        delete candidate;
 }
 
 // W09
@@ -98,210 +63,176 @@ void TestWidgetLifecycle::layerReplacementDisconnectsOldView()
 {
     Chart c;
     QVERIFY(c.attach());
-    QPointer<QChartLayer> a(c.layer);
-    c.layer = c.candidate();
-    QVERIFY(c.attach());
-    QVERIFY(a);
-    const auto before = c.layer->numericBoundsFromAxes();
-    a->camera()->panViewCartesian(1, 0);
-    QCOMPARE(c.layer->numericBoundsFromAxes(), before);
-    QVERIFY(c.canPan());
-}
+    c.layer->setViewRect(QRectF(0, 0, 10, 10));
 
-// W17
-void TestWidgetLifecycle::layerBoundToForeignAxes_data()
-{
-    QTest::addColumn<bool>("useX");
-    QTest::addColumn<bool>("missing");
-    QTest::newRow("foreign-x") << true << false;
-    QTest::newRow("foreign-y") << false << false;
-    QTest::newRow("missing-x") << true << true;
-    QTest::newRow("missing-y") << false << true;
-}
+    auto* layerB = c.candidate();
+    layerB->setViewRect(QRectF(100, 100, 20, 20));
+    c.widget.setLayer(layerB);
 
-void TestWidgetLifecycle::layerBoundToForeignAxes()
-{
-    QFETCH(bool, useX);
-    QFETCH(bool, missing);
-    QChartWidget other;
-    Chart c;
-    QVERIFY(c.attach());
-    auto* invalid = missing ? nullptr : axis(&other, useX ? Qt::AlignBottom : Qt::AlignLeft);
-    auto* candidate = new QChartLayer(useX ? invalid : c.x, useX ? c.y : invalid, &c.widget);
-    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(missing
-        ? ".*axes must be non-null.*" : ".*axes must be children.*"));
-    reject(c, candidate);
-    if (invalid) QVERIFY(invalid->parent() == &other);
-}
+    // setLayer returns void; the intended result is the active replacement.
+    QVERIFY(c.widget.layer() == layerB);
+    QCOMPARE(c.widget.parameters()->viewRect(), QRectF(100, 100, 20, 20));
+    QCOMPARE(c.layer->parameters()->viewRect(), QRectF(0, 0, 10, 10));
+    QVERIFY(!c.layer->projection());
+    QVERIFY(!c.layer->parameters()->projection());
 
-// W18
-void TestWidgetLifecycle::replaceLayerWithDifferentAxes()
-{
-    Chart c;
-    QVERIFY(c.attach());
-    QPointer<QChartLayer> a(c.layer);
-    c.x = axis(&c.widget);
-    c.y = axis(&c.widget, Qt::AlignRight);
-    c.x->setRange(-2, 2);
-    c.layer = c.candidate();
-    QVERIFY(c.attach());
-    QVERIFY(a);
-    const auto before = c.layer->numericBoundsFromAxes();
-    a->camera()->panViewCartesian(1, 0);
-    QCOMPARE(c.layer->numericBoundsFromAxes(), before);
-    QVERIFY(c.canPan());
+    c.layer->setViewRect(QRectF(1, 2, 3, 4));
+    processEvents(0);
+    QCOMPARE(c.widget.parameters()->viewRect(), QRectF(100, 100, 20, 20));
+    QCOMPARE(c.layer->parameters()->viewRect(), QRectF(1, 2, 3, 4));
 }
 
 // W19
 void TestWidgetLifecycle::attachOnce()
 {
     Chart c;
-    QVERIFY(!c.widget.layer() && c.widget.axes().isEmpty());
+    QVERIFY(c.widget.layer() == nullptr);
     QVERIFY(c.attach());
-    QVERIFY(c.canPan());
-    const auto before = c.layer->camera()->viewRect();
-    QSignalSpy changes(c.x, &QChartAxis::rangeChanged);
-    QVERIFY(c.attach());
-    QCOMPARE(c.layer->camera()->viewRect(), before);
-    QCOMPARE(changes.count(), 0);
-    QVERIFY(c.canPan());
-    QCOMPARE(changes.count(), 1);
+    c.layer->setViewRect(QRectF(-3, -4, 6, 8));
+
+    QSignalSpy viewSpy(const_cast<QChartParameters*>(c.widget.parameters()),
+                       &QChartParameters::viewChanged);
+    QSignalSpy layerSpy(c.layer, &QChartAbstractLayer::invalidated);
+    c.widget.setLayer(c.layer);
+
+    QCOMPARE(viewSpy.count(), 0);
+    QCOMPARE(layerSpy.count(), 0);
+    QCOMPARE(c.widget.layer(), c.layer);
+    QCOMPARE(c.layer->viewRect(), QRectF(-3, -4, 6, 8));
+
+    // A repeated selection must not double the camera forwarding connections.
+    viewSpy.clear();
+    c.layer->setViewRect(QRectF(-5, -5, 10, 10));
+    processEvents(0);
+    QCOMPARE(viewSpy.count(), 1);
+    QCOMPARE(c.layer->viewRect(), QRectF(-5, -5, 10, 10));
 }
 
 // W20
 void TestWidgetLifecycle::unsetKeepsChildren()
 {
     Chart c;
-    QPointer<QChartLayer> a(c.layer);
-    QPointer<QValueAxis> x(c.x), y(c.y);
-    QPointer<QScatterSeries> s(point(a));
-    a->addSeries(s);
     QVERIFY(c.attach());
-    QVERIFY(firstFrame(c.widget));
-    const int collected = a->collectCount();
-    a->invalidateSeries(s);
-    c.widget.update();
-    if (!tryUnset(c.widget, 0)) QSKIP("unsetLayer API unavailable");
-    QVERIFY(!c.widget.layer() && c.widget.axes().isEmpty());
-    QVERIFY(tryUnset(c.widget, 0));
-    processEvents(0);
-    QVERIFY(!c.widget.layer() && c.widget.axes().isEmpty());
-    QVERIFY(a && a->parent() == &c.widget && s && s->parent() == a.data());
-    QVERIFY(x && y && x->parent() == &c.widget && y->parent() == &c.widget);
-    QCOMPARE(a->seriesList().size(), 1);
-    QCOMPARE(a->seriesList().first(), s.data());
-    QCOMPARE(a->collectCount(), collected);
-    const auto before = a->numericBoundsFromAxes();
-    a->camera()->panViewCartesian(1, 0);
-    processEvents(0);
-    QVERIFY(a && x && y && s);
-    QCOMPARE(a->numericBoundsFromAxes(), before);
-    QVERIFY(c.attach());
-    QVERIFY(firstFrame(c.widget));
-    QVERIFY(a && a->collectCount() > collected);
-    QVERIFY(c.canPan());
-}
+    c.layer->setViewRect(QRectF(0, 0, 10, 10));
+    auto* series = makePoint(c.layer);
+    QVERIFY(c.layer->addSeries(series));
 
-// W21
-void TestWidgetLifecycle::reattachUsesAxisRange()
-{
-    Chart c;
-    QVERIFY(c.attach());
-    auto* b = c.candidate();
-    c.widget.setLayer(b);
-    QVERIFY(c.widget.layer() == b);
-    c.x->setRange(500, 600);
-    QVERIFY(c.attach());
-    QVERIFY(firstFrame(c.widget));
-    QCOMPARE(c.layer->camera()->viewRect(), QRectF(500, -10, 100, 20));
+    QSignalSpy viewSpy(const_cast<QChartParameters*>(c.widget.parameters()),
+                       &QChartParameters::viewChanged);
+    c.widget.update();
+    c.widget.unsetLayer();
+    c.widget.unsetLayer();
+
+    QVERIFY(c.widget.layer() == nullptr);
+    QVERIFY(c.layer);
+    QVERIFY(c.layer->seriesList().contains(series));
+    QCOMPARE(c.layer->viewRect(), QRectF(0, 0, 10, 10));
+    QCOMPARE(c.layer->parameters()->viewRect(), QRectF(0, 0, 10, 10));
+    QVERIFY(!c.layer->parameters()->projection());
+    QVERIFY(!c.layer->parameters()->plotArea().isValid());
+    QVERIFY(!c.layer->parameters()->dataBounds().isValid());
+
+    viewSpy.clear();
+    c.layer->setViewRect(QRectF(1, 1, 2, 2));
+    processEvents(50);
+    QCOMPARE(viewSpy.count(), 0);
+    QCOMPARE(c.layer->viewRect(), QRectF(1, 1, 2, 2));
 }
 
 // W22
 void TestWidgetLifecycle::rejectNullArguments_data()
 {
-    QTest::addColumn<bool>("series");
-    QTest::newRow("layer") << false;
-    QTest::newRow("series") << true;
+    QTest::addColumn<QString>("action");
+    QTest::newRow("setLayer") << QStringLiteral("setLayer");
+    QTest::newRow("addSeries") << QStringLiteral("addSeries");
 }
 
 void TestWidgetLifecycle::rejectNullArguments()
 {
-    QFETCH(bool, series);
+    QFETCH(QString, action);
     Chart c;
     QVERIFY(c.attach());
-    if (!series) {
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("(?i).*(null|空).*"));
-        reject(c, nullptr);
-        return;
+    c.layer->setViewRect(QRectF(2, 3, 4, 5));
+    const auto before = c.widget.parameters()->viewRect();
+    const int count = c.layer->seriesList().size();
+
+    if (action == "setLayer") {
+        c.widget.setLayer(nullptr);
+    } else {
+        QVERIFY(!c.layer->addSeries(nullptr));
     }
-    auto* s = point(c.layer);
-    c.layer->addSeries(s);
-    const auto members = c.layer->seriesList();
-    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("(?i).*(null|空).*"));
-    c.layer->addSeries(nullptr);
-    QCOMPARE(c.layer->seriesList(), members);
-    QVERIFY(c.canPan());
+
+    QVERIFY(c.widget.layer() == c.layer);
+    QCOMPARE(c.layer->seriesList().size(), count);
+    QCOMPARE(c.widget.parameters()->viewRect(), before);
 }
 
 // W23
 void TestWidgetLifecycle::rejectIncompatibleLayer_data()
 {
-    QTest::addColumn<int>("kind");
-    QTest::newRow("3d-in-2d") << 0;
-    QTest::newRow("2d-in-3d") << 1;
-    QTest::newRow("no-2d-interface") << 2;
+    QTest::addColumn<int>("layerKind");
+    QTest::newRow("bare-2d") << 0;
+    QTest::newRow("bare-3d") << 1;
 }
 
 void TestWidgetLifecycle::rejectIncompatibleLayer()
 {
-    QFETCH(int, kind);
-    if (kind == 1) {
-        QChartWidget3D w;
-        auto* old = w.layer();
-        QVERIFY(old && old == w.layer3D());
-        auto* candidate = new QChartLayer(axis(&w), axis(&w, Qt::AlignLeft), &w);
-        w.setLayer(candidate);
-        QCOMPARE(w.layer(), old);
-        QVERIFY(w.layer3D() == old);
-        return;
-    }
+    QFETCH(int, layerKind);
     Chart c;
     QVERIFY(c.attach());
-    if (kind == 0)
-        reject(c, new QChartLayer3D(c.x, c.y, axis(&c.widget), &c.widget));
-    else
-        reject(c, new EmptyLayer(c.x, c.y, &c.widget));
+    auto* bare = new BareLayer(layerKind == 0 ? ChartDimension::D2 : ChartDimension::D3,
+                               &c.widget);
+    const auto window = c.widget.parameters()->viewRect();
+
+    expectAttachRejected();
+    c.widget.setLayer(bare);
+
+    QVERIFY(c.widget.layer() == c.layer);
+    QVERIFY(bare->parent() == &c.widget);
+    QCOMPARE(c.widget.parameters()->viewRect(), window);
 }
 
 // W24
 void TestWidgetLifecycle::rejectIncompatibleSeries()
 {
-    Chart c;
-    QVERIFY(c.attach());
-    auto* bad = new QChartScatterSeries3D("3D", c.layer);
-    c.layer->ensureSceneCollected();
-    c.layer->addSeries(bad);
-    QVERIFY(c.layer->seriesList().isEmpty());
-    bad->append(1., 2., 3.);
-    QVERIFY(!c.layer->ensureSceneCollected());
-    QVERIFY(c.canPan());
+    QChartWidget map;
+    auto* flat = new QChartLayer(&map);
+    QChartWidget3D globe;
+    auto* sphere = new QChartLayer3D(&globe);
 
-    QChartWidget3D w;
-    auto* l = w.layer3D();
-    QVERIFY(l);
-    auto* wrong = point(l);
-    l->ensureSceneCollected();
-    l->addSeries(wrong);
-    QVERIFY(l->seriesList().isEmpty());
-    wrong->append(1., 2.);
-    QVERIFY(!l->ensureSceneCollected());
+    QChartSurfaceSeries surface;
+    QVERIFY(sphere->addSeries(&surface));
+    QVERIFY(!flat->addSeries(&surface));
+    QVERIFY(!flat->seriesList().contains(&surface));
+    QVERIFY(sphere->seriesList().contains(&surface));
+
+    Only2DLine only2d;
+    int reads = 0;
+    only2d.setDataProvider([&] {
+        ++reads;
+        return Points{{0, 0, 0}, {1, 1, 0}};
+    });
+    QVERIFY(!sphere->addSeries(&only2d));
+    QVERIFY(!sphere->seriesList().contains(&only2d));
+    QCOMPARE(reads, 0);
+
+    QSignalSpy flatSpy(flat, &QChartAbstractLayer::invalidated);
+    QSignalSpy sphereSpy(sphere, &QChartAbstractLayer::invalidated);
+    QVERIFY(flat->addSeries(&only2d));
+    QCOMPARE(reads, 0);
+    flatSpy.clear();
+    sphereSpy.clear();
+
+    only2d.setColor(Qt::red);
+    QCOMPARE(flatSpy.count(), 1);
+    QCOMPARE(sphereSpy.count(), 0);
 }
 
 // W25
 void TestWidgetLifecycle::rejectInvalidWindow_data()
 {
     QTest::addColumn<bool>("invalid");
-    QTest::newRow("empty-window") << true;
+    QTest::newRow("empty-initial-window") << true;
     QTest::newRow("deferred-layout") << false;
 }
 
@@ -309,100 +240,428 @@ void TestWidgetLifecycle::rejectInvalidWindow()
 {
     QFETCH(bool, invalid);
     Chart c;
-    if (!invalid) {
-        c.widget.resize(0, 0);
-        QVERIFY(c.attach());
-        QVERIFY(firstFrame(c.widget));
-        QVERIFY(c.widget.plotArea().isValid());
+    if (invalid) {
+        c.widget.setProjection(std::make_unique<InvalidWindowProjection>());
+        expectAttachRejected();
+        c.widget.setLayer(c.layer);
+        QVERIFY(c.widget.layer() != c.layer);
+        QVERIFY(!c.layer->projection());
         return;
     }
-    QVERIFY(c.attach());
-    c.widget.setProjection(std::make_unique<InvalidWindow>());
-    reject(c, c.candidate());
+
+    QVERIFY(!c.widget.plotArea().isValid());
+    c.widget.setLayer(c.layer);
+    QVERIFY(c.widget.layer() == c.layer);
+    QVERIFY(firstFrame(c.widget));
+    QVERIFY(c.widget.plotArea().isValid());
 }
 
-// W26: replace a layer, never invalidate the iterator of the live series list.
+// W26
 void TestWidgetLifecycle::rejectStructuralReentry_data()
 {
     QTest::addColumn<QString>("action");
-    for (const char* action : {"swap", "unset", "invalidate", "add", "remove", "clear"})
+    for (const char* action : {"swap", "unset", "add", "remove", "clear"})
         QTest::newRow(action) << QString::fromLatin1(action);
 }
 
 void TestWidgetLifecycle::rejectStructuralReentry()
 {
     QFETCH(QString, action);
+    QScatterSeries extra; // declared before the chart so it outlives the layer
     Chart c;
-    if (action == "add" || action == "remove" || action == "clear") {
-        auto* l = new AxisHook(c.x, c.y, &c.widget);
-        c.layer = l;
-        QVERIFY(c.attach());
-        auto* keep = point(l);
-        auto* extra = point(l);
-        l->addSeries(keep);
-        bool fired = false;
-        l->callback = [&] {
-            fired = true;
-            if (action == "add") l->addSeries(extra);
-            else if (action == "remove") l->removeSeries(keep);
-            else l->clearSeries();
-        };
-        QVERIFY(l->ensureSceneCollected());
-        QVERIFY(fired);
-        QCOMPARE(l->seriesList().size(), 1);
-        QCOMPARE(l->seriesList().first(), keep);
-        return;
-    }
-    bool unsetAvailable = true;
     QVERIFY(c.attach());
-    auto* s = new DuringCollect;
-    s->setParent(c.layer);
-    s->append(0., 0.);
-    auto* b = c.candidate();
-    s->callback = [&] {
-        if (action == "swap") c.widget.setLayer(b);
-        else if (action == "unset") unsetAvailable = tryUnset(c.widget, 0);
-        else c.layer->invalidateSeries(s);
+    QVERIFY(firstFrame(c.widget));
+
+    auto* series = new HookSeries;
+    series->append(0., 0.);
+    auto* other = c.candidate();
+    auto* layer = c.layer;
+    bool fired = false;
+    bool added = true;
+    series->hook = [&] {
+        if (fired) return;
+        fired = true;
+        if (action == "swap") {
+            c.widget.setLayer(other);
+        } else if (action == "unset") {
+            c.widget.unsetLayer();
+        } else if (action == "add") {
+            added = layer->addSeries(&extra);
+        } else if (action == "remove") {
+            layer->removeSeries(series);
+        } else if (action == "clear") {
+            layer->clearSeries();
+        }
     };
-    c.layer->addSeries(s);
-    QVERIFY(c.layer->ensureSceneCollected());
-    QVERIFY(s->fired);
-    if (!unsetAvailable) QSKIP("unsetLayer API unavailable");
-    QVERIFY(c.widget.layer() == c.layer);
-    QVERIFY(c.widget.axes().contains(c.x) && c.widget.axes().contains(c.y));
-    if (action == "invalidate") {
-        QCOMPARE(s->calls, 1);
-        QVERIFY(c.layer->ensureSceneCollected());
-        QCOMPARE(s->calls, 2);
-        QVERIFY(!c.layer->ensureSceneCollected());
-        QCOMPARE(s->calls, 2);
-    } else {
-        QVERIFY(c.canPan());
+    QVERIFY(layer->addSeries(series));
+    const QImage frame = grabWidget(&c.widget);
+    QVERIFY(!frame.isNull());
+    QVERIFY(fired);
+
+    if (action == "swap" || action == "unset")
+        QVERIFY(c.widget.layer() == layer);
+    QVERIFY(layer->seriesList().contains(series));
+    if (action == "add") {
+        QVERIFY(!added);
+        QVERIFY(!layer->seriesList().contains(&extra));
     }
+
+    // A normal invalidation after the frame must still be consumed.
+    const int before = series->collects;
+    series->setColor(Qt::red);
+    QVERIFY(!grabWidget(&c.widget).isNull());
+    QVERIFY(series->collects > before);
+    delete series;
 }
 
-// W27: exercise the production AutoConnection. Only emit the signal on the
-// worker; all camera, axis and widget access stays on the GUI thread.
+// W27
 void TestWidgetLifecycle::ignoreStaleCallback()
 {
     Chart c;
     QVERIFY(c.attach());
     QVERIFY(firstFrame(c.widget));
     auto* b = c.candidate();
-    const QRectF stale(8, -10, 20, 20);
     auto* a = c.layer;
-    const auto before = a->numericBoundsFromAxes();
-    std::thread sender([a, stale] { emit a->viewChanged(stale); });
+    QChartParameters* parametersA = const_cast<QChartParameters*>(a->parameters());
+
+    QSignalSpy widgetViewSpy(const_cast<QChartParameters*>(c.widget.parameters()),
+                             &QChartParameters::viewChanged);
+
+    // The connection established for A is queued to the widget thread. Switch
+    // A -> B -> A before delivering it; the old environment must not forward a
+    // view change into the new attachment.
+    std::thread sender([parametersA] { parametersA->viewChanged(); });
     sender.join();
-    QCOMPARE(a->numericBoundsFromAxes(), before);
-    c.widget.update();
     c.widget.setLayer(b);
     QVERIFY(c.widget.layer() == b);
-    c.x->setRange(500, 600);
-    QVERIFY(c.attach());
-    QCOMPARE(c.layer->numericBoundsFromAxes(), QRectF(500, -10, 100, 20));
+    c.widget.setLayer(a);
+    QVERIFY(c.widget.layer() == a);
+
+    widgetViewSpy.clear();
     processEvents(50);
-    QCOMPARE(c.layer->camera()->viewRect(), QRectF(500, -10, 100, 20));
-    QCOMPARE(c.layer->numericBoundsFromAxes(), QRectF(500, -10, 100, 20));
-    QVERIFY(c.canPan());
+    QCOMPARE(widgetViewSpy.count(), 0);
+
+    // The new attachment still forwards real camera changes.
+    a->setViewRect(QRectF(8, -10, 20, 20));
+    QVERIFY(widgetViewSpy.count() >= 1);
+    QCOMPARE(c.widget.parameters()->viewRect(), QRectF(8, -10, 20, 20));
+}
+
+// W34
+void TestWidgetLifecycle::emptyWidget_data()
+{
+    QTest::addColumn<bool>("is3d");
+    QTest::newRow("2d") << false;
+    QTest::newRow("3d") << true;
+}
+
+void TestWidgetLifecycle::emptyWidget()
+{
+    QFETCH(bool, is3d);
+    if (!is3d) {
+        QChartWidget widget;
+        QVERIFY(!widget.layer());
+        QVERIFY(!widget.parameters()->viewRect().isValid());
+        QVERIFY(!widget.parameters()->dataBounds().isValid());
+        QVERIFY(widget.projection());
+        QVERIFY(firstFrame(widget));
+        QVERIFY(widget.plotArea().isValid());
+        QVERIFY(!widget.layer());
+    } else {
+        QChartWidget3D widget;
+        QVERIFY(!widget.layer());
+        QVERIFY(!widget.parameters()->viewRect().isValid());
+        QVERIFY(!widget.parameters()->viewCube().isValid());
+        QVERIFY(!widget.parameters()->dataBounds3D().isValid());
+        QVERIFY(widget.projection());
+        QVERIFY(firstFrame(widget));
+        QVERIFY(widget.plotArea().isValid());
+        QVERIFY(!widget.layer());
+    }
+}
+
+// W36
+void TestWidgetLifecycle::rejectProjection()
+{
+    auto acceptsCartesian = [](const QChartAbstractProjection& projection) {
+        return dynamic_cast<const QCartesianProjection*>(&projection) != nullptr;
+    };
+
+    {
+        QChartWidget widget;
+        widget.setProjection(std::make_unique<QPolarProjection>());
+        auto* layer = new SelectiveLayer(&widget);
+        layer->predicate = acceptsCartesian;
+
+        expectAttachRejected();
+        widget.setLayer(layer);
+
+        QVERIFY(widget.layer() == nullptr);
+        QVERIFY(dynamic_cast<const QPolarProjection*>(widget.projection()));
+        QVERIFY(layer->parent() == &widget);
+    }
+
+    {
+        Chart c;
+        auto* layer = new SelectiveLayer(&c.widget);
+        layer->predicate = acceptsCartesian;
+        c.layer = layer;
+        QVERIFY(c.attach());
+        const auto oldProjection = c.widget.projection();
+        QVERIFY(c.widget.parameters()->projection() == oldProjection);
+
+        QSignalSpy projectionSpy(&c.widget, &QChartAbstractWidget::projectionChanged);
+        c.widget.setProjection(std::make_unique<QPolarProjection>());
+
+        QVERIFY(c.widget.projection() == oldProjection);
+        QVERIFY(c.layer->projection() == oldProjection);
+        QCOMPARE(projectionSpy.count(), 0);
+        QVERIFY(c.widget.layer() == c.layer);
+    }
+}
+
+// W37
+void TestWidgetLifecycle::parameterScope()
+{
+    QChartWidget widget;
+    auto* a = new QChartLayer(&widget);
+    auto* b = new QChartLayer(&widget);
+    QVERIFY(firstFrame(widget));
+
+    a->setViewRect(QRectF(-1, -2, 3, 4));
+    b->setViewRect(QRectF(-5, -6, 7, 8));
+    widget.setLayer(a);
+
+    QCOMPARE(widget.parameters()->viewRect(), QRectF(-1, -2, 3, 4));
+    QCOMPARE(a->parameters()->viewRect(), QRectF(-1, -2, 3, 4));
+    QCOMPARE(b->parameters()->viewRect(), QRectF(-5, -6, 7, 8));
+    QVERIFY(a->parameters()->projection() == widget.projection());
+    QVERIFY(a->parameters()->plotArea().isValid());
+    QVERIFY(a->parameters()->dataBounds().isValid());
+    QVERIFY(!b->parameters()->projection());
+    QVERIFY(!b->parameters()->plotArea().isValid());
+    QVERIFY(!b->parameters()->dataBounds().isValid());
+
+    widget.setLayer(b);
+    QCOMPARE(widget.parameters()->viewRect(), QRectF(-5, -6, 7, 8));
+    QCOMPARE(a->parameters()->viewRect(), QRectF(-1, -2, 3, 4));
+    QCOMPARE(b->parameters()->viewRect(), QRectF(-5, -6, 7, 8));
+    QVERIFY(!a->parameters()->projection());
+    QVERIFY(!a->parameters()->plotArea().isValid());
+    QVERIFY(!a->parameters()->dataBounds().isValid());
+
+    widget.unsetLayer();
+    QVERIFY(!widget.parameters()->viewRect().isValid());
+    QVERIFY(!widget.parameters()->dataBounds().isValid());
+    QVERIFY(widget.parameters()->plotArea().isValid());
+    QCOMPARE(a->parameters()->viewRect(), QRectF(-1, -2, 3, 4));
+    QCOMPARE(b->parameters()->viewRect(), QRectF(-5, -6, 7, 8));
+    QVERIFY(!b->parameters()->projection());
+    QVERIFY(!b->parameters()->dataBounds().isValid());
+
+    widget.setLayer(a);
+    QCOMPARE(widget.parameters()->viewRect(), QRectF(-1, -2, 3, 4));
+    QVERIFY(a->parameters()->projection() == widget.projection());
+    QVERIFY(a->parameters()->plotArea().isValid());
+    QVERIFY(a->parameters()->dataBounds().isValid());
+}
+
+// W38
+void TestWidgetLifecycle::shareAcrossDimensions_data()
+{
+    QTest::addColumn<bool>("flatFirst");
+    QTest::addColumn<bool>("removeFromFlat");
+    QTest::newRow("2d-first-remove-2d") << true << true;
+    QTest::newRow("2d-first-remove-3d") << true << false;
+    QTest::newRow("3d-first-remove-2d") << false << true;
+    QTest::newRow("3d-first-remove-3d") << false << false;
+}
+
+void TestWidgetLifecycle::shareAcrossDimensions()
+{
+    QFETCH(bool, flatFirst);
+    QFETCH(bool, removeFromFlat);
+    QChartWidget map;
+    auto* flat = new QChartLayer(&map);
+    QChartWidget3D globe;
+    auto* sphere = new QChartLayer3D(&globe);
+
+    QLineSeries coast;
+    coast.setPoints({{-70, 15, 1}, {-30, 40, 1}, {10, 15, 1}});
+    DefaultSeries ordinary;
+    const QChartSegment original = coast.snapshot();
+
+    auto addBoth = [](QChartAbstractLayer* first, QChartAbstractLayer* second,
+                      QChartAbstractSeries* series) {
+        return first->addSeries(series) && second->addSeries(series);
+    };
+    if (flatFirst) {
+        QVERIFY(addBoth(flat, sphere, &coast));
+        QVERIFY(addBoth(flat, sphere, &ordinary));
+    } else {
+        QVERIFY(addBoth(sphere, flat, &coast));
+        QVERIFY(addBoth(sphere, flat, &ordinary));
+    }
+
+    QVERIFY(flat->seriesList().contains(&coast));
+    QVERIFY(sphere->seriesList().contains(&coast));
+    QVERIFY(flat->seriesList().contains(&ordinary));
+    QVERIFY(sphere->seriesList().contains(&ordinary));
+    QCOMPARE(original.prims.first().numVerts.first().z(), 1.0f);
+    QCOMPARE(coast.snapshot().prims.constData(), original.prims.constData());
+
+    QChartAbstractLayer* flatBase = flat;
+    QChartAbstractLayer* sphereBase = sphere;
+    QChartAbstractLayer* removed = removeFromFlat ? flatBase : sphereBase;
+    QChartAbstractLayer* remaining = removeFromFlat ? sphereBase : flatBase;
+    removed->removeSeries(&coast);
+    QVERIFY(!removed->seriesList().contains(&coast));
+    QVERIFY(remaining->seriesList().contains(&coast));
+
+    QSignalSpy remainingSpy(remaining, &QChartAbstractLayer::invalidated);
+    QSignalSpy removedSpy(removed, &QChartAbstractLayer::invalidated);
+    coast.setColor(Qt::red);
+    QVERIFY(remainingSpy.count() >= 1);
+    QCOMPARE(removedSpy.count(), 0);
+}
+
+// W39
+void TestWidgetLifecycle::clearKeepsGrid()
+{
+    QScatterSeries series;
+    series.append(0., 0.);
+    Chart c;
+    QVERIFY(c.attach());
+    QVERIFY(firstFrame(c.widget));
+    c.layer->setViewRect(QRectF(-2, -2, 4, 4));
+
+    auto* grid = LayerAccess::grid(*c.layer);
+    QVERIFY(grid);
+    c.layer->setGridColor(Qt::red);
+    c.layer->setGridVisible(true);
+    const QPointer<const QGridSeries> guard(grid);
+    QVERIFY(!grid->snapshot().prims.isEmpty());
+
+    QVERIFY(c.layer->addSeries(&series));
+    c.layer->clearSeries();
+    QVERIFY(c.layer->seriesList().isEmpty());
+    QVERIFY(guard);
+    QVERIFY(LayerAccess::grid(*c.layer) == guard);
+    QCOMPARE(guard->color(), QColor(Qt::red));
+
+    c.layer->clearSeries();
+    QVERIFY(guard);
+    c.widget.unsetLayer();
+    QVERIFY(LayerAccess::grid(*c.layer) == guard);
+    QVERIFY(guard->isVisible());
+    c.widget.setLayer(c.layer);
+    QVERIFY(guard);
+    QVERIFY(LayerAccess::grid(*c.layer) == guard);
+    QVERIFY(c.layer->isGridVisible());
+    QCOMPARE(c.layer->gridColor(), QColor(Qt::red));
+    const auto scene = LayerAccess::collect(*c.layer);
+    QCOMPARE(scene.batches.size(), 1);
+    QVERIFY(scene.batches.first().owner.data() == guard.data());
+    QVERIFY(!scene.batches.first().prims.isEmpty());
+}
+
+// W40
+void TestWidgetLifecycle::replaceProvider()
+{
+    QLineSeries line;
+    auto* oldContext = new QObject;
+    auto* newContext = new QObject;
+    int oldReads = 0;
+    int newReads = 0;
+
+    line.setDataProvider([&] {
+        ++oldReads;
+        return Points{{0, 0, 0}, {1, 1, 0}};
+    }, oldContext);
+    QVERIFY(line.hasDataProvider());
+    QCOMPARE(line.count(), 2);
+    QCOMPARE(oldReads, 1);
+
+    line.setDataProvider([&] {
+        ++newReads;
+        return Points{{2, 2, 0}, {3, 3, 0}, {4, 4, 0}};
+    }, newContext);
+    QVERIFY(line.hasDataProvider());
+    QCOMPARE(line.count(), 3);
+    QCOMPARE(oldReads, 1);
+    QCOMPARE(newReads, 1);
+    delete oldContext;
+    QCOMPARE(line.count(), 3);
+
+    line.clear();
+    QVERIFY(!line.hasDataProvider());
+    QVERIFY(line.points().isEmpty());
+    line.setPoints({{7, 8, 0}});
+    delete newContext;
+    QCOMPARE(line.count(), 1);
+    QCOMPARE(line.points().first().x(), 7.0f);
+}
+
+// W41
+void TestWidgetLifecycle::providerReentry_data()
+{
+    QTest::addColumn<QString>("action");
+    for (const char* action : {"unset", "remove", "swap", "replaceSource"})
+        QTest::newRow(action) << QString::fromLatin1(action);
+}
+
+void TestWidgetLifecycle::providerReentry()
+{
+    QFETCH(QString, action);
+    Chart c;
+    QVERIFY(c.attach());
+    QVERIFY(firstFrame(c.widget));
+    auto* other = c.candidate();
+    auto* line = new QLineSeries(QStringLiteral("provider"));
+    QLineSeries* pointed = line;
+    bool fired = false;
+    int oldReads = 0;
+    int newReads = 0;
+
+    if (action == "replaceSource") {
+        line->setDataProvider([&] {
+            ++oldReads;
+            fired = true;
+            pointed->setDataProvider([&] {
+                ++newReads;
+                return Points{{10, 20, 0}};
+            });
+            return Points{{0, 0, 0}, {1, 1, 0}};
+        });
+    } else {
+        line->setDataProvider([&] {
+            fired = true;
+            if (action == "unset")
+                c.widget.unsetLayer();
+            else if (action == "remove")
+                c.layer->removeSeries(pointed);
+            else if (action == "swap")
+                c.widget.setLayer(other);
+            return Points{{0, 0, 0}, {1, 1, 0}};
+        });
+    }
+    QVERIFY(c.layer->addSeries(line));
+    QVERIFY(!grabWidget(&c.widget).isNull());
+    QVERIFY(fired);
+
+    if (action == "unset" || action == "swap") {
+        QVERIFY(c.widget.layer() == c.layer);
+        QCOMPARE(c.layer->seriesList().size(), 1);
+        QVERIFY(c.layer->seriesList().contains(line));
+    } else if (action == "remove") {
+        QVERIFY(c.layer->seriesList().contains(line));
+        QCOMPARE(c.layer->seriesList().size(), 1);
+    } else {
+        QCOMPARE(oldReads, 1);
+        QVERIFY(line->hasDataProvider());
+        QCOMPARE(line->count(), 1);
+        QCOMPARE(newReads, 1);
+        QCOMPARE(line->points().first().x(), 10.0f);
+    }
+    delete line;
 }

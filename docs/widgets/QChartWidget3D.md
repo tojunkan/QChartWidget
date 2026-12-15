@@ -2,62 +2,57 @@
 
 ## 1. 类概述
 
-**目标参考 · 三维分支**　模块 `widgets`，头文件 [QChartWidget3D.h](../../include/widgets/QChartWidget3D.h)。直接继承 [QChartAbstractWidget](QChartAbstractWidget.md)。可实例化、可派生，与 [QChartWidget](QChartWidget.md) 共享容器接口。二维的窗口矩形和边框轴接口不适用于本类。
+**单活动层版 · 三维分支**　模块 `widgets`，头文件 [QChartWidget3D.h](../../include/widgets/QChartWidget3D.h)。直接继承 [QChartAbstractWidget](QChartAbstractWidget.md)，可实例化、可继续派生。初始使用三维直角投影，无活动层。后端独立选择，三维图表也可以使用 QPainter。
 
-本类提供三轴范围、三维投影、相机取景和轨道交互。绘制后端独立选择，三维图表也可以使用 QPainter。
+本类提供三维投影、取景、世界点定位和轨道交互。QChartLayer3D 管理相机与网格。创建层并不会自动选中它。
 
 ## 2. 基本使用
 
-默认层和三根数值轴在构造时就绪，可以直接添加三维系列。
+在已有 `QApplication` 的窗口中创建三维点云。网格模式保存在层上，换层后各自保留。
 
 ```cpp
 #include "QChartWidget3D.h"
-#include "QChartScatterSeries3D.h"
+#include "QScatterSeries.h"
 
-QChartWidget3D* makeCloud(QWidget* parent)
+QChartWidget3D* makeCloud(QWidget& parent)
 {
-    auto* chart = new QChartWidget3D(parent);
-    auto* layer = chart->layer3D();
-    auto* cloud = new QChartScatterSeries3D(QStringLiteral("采样点"), layer);
-    cloud->append(1.0, 2.0, 3.0);
-    cloud->append(4.0, 3.0, 2.0);
+    auto* chart = new QChartWidget3D(&parent);
+    auto* layer = new QChartLayer3D(chart);
+    auto* cloud = new QScatterSeries(QStringLiteral("采样点"), layer);
+    cloud->append(QVector3D(1, 2, 3));
+    cloud->append(QVector3D(3, 1, 2));
     layer->addSeries(cloud);
-    chart->setDataBounds3D(QVector3D(0, 0, 0), QVector3D(5, 5, 5));
+    layer->setGridMode(QChartLayer3D::GridMode::Box);
+    layer->setGridVisible(true);
+    chart->setLayer(layer);
+    chart->setViewCube(QCube(QVector3D(0, 0, 0), QVector3D(4, 4, 4)));
     return chart;
 }
 ```
 
-将返回值加入父窗口布局。图表拥有默认层和轴，示例中的层拥有系列。更换活动层后，默认层仍随图表存活。`unsetLayer()` 后不会自动选回默认层，需要用保存的有效层指针重新挂接。
+将返回值加入父窗口布局。父窗口回收图表和子层，层回收自有网格及以它为 parent 的点云。`unsetLayer()` 只解绑。切换到非恒等投影后，Box 回退到 FaceLine，仍保留用户请求的模式。
 
 ## 3. 公共接口 · 用户
 
-### 3.1 可观察状态
+### 观察与定位
 
-| 签名 | 场景与寿命 |
+| 签名 | 使用场景与寿命 |
 |---|---|
-| `QChartLayer3D* layer3D() const` | 向活动层添加内容。查询与 `layer()` 指向同一对象，无选择时为空 |
-| `QChartAxis* axisX3D() const`、`axisY3D() const`、`axisZ3D() const` | 调整指定方向的标题、范围或刻度。缺任一必要轴时三者均为空，此时层仍可查询 |
-| `QChartCamera3D* camera3D()`、`const QChartCamera3D* camera3D() const` | 调整姿态或只读检查镜头。相机归层持有，无层时为空。换层后重新查询 |
-| `const QChartProjection3D* projection3D() const`、`const QChartAbstractProjection* projection() const override final` | 三维算法和通用面板分别借用同一映射。 |
-| `QCube dataBounds3D() const` | 查询三轴 Numeric 范围，要求轴组完整。无层返回默认构造的盒 |
-| `QCube viewCube() const` | 取得相机的世界空间视野盒。无相机时返回默认构造的盒。视野盒不包含观察姿态 |
-| `QChartLayer3D::GridMode gridMode3D() const` | 菜单回显当前网格模式。无层时返回 `FaceLine`，不可据此判断是否挂接 |
+| `QChartLayer3D* layer3D() const` | 取得当前层以设置网格或注册内容。无活动层返回空指针 |
+| `QChartCamera3D* camera3D()`、`const QChartCamera3D* camera3D() const` | 借用层内相机以配置镜头。无层返回空，切层后重新查询 |
+| `const QChartProjection3D* projection3D() const`、`const QChartAbstractProjection* projection() const override final` | 读取同一投影的三维或通用接口，替换后旧地址失效 |
+| `QCube viewCube() const` | 保存相机的世界视野盒。无层返回无效盒，盒本身不包含姿态 |
+| `QCube dataBounds3D() const` | 从视野盒按当前投影反算 Numeric 包围盒。无层返回无效盒，不扫描点云 |
+| `QPointF worldToPixel(const QVector3D& w) const` | 输入已经过 Projection 的世界点。返回父控件逻辑像素，无相机返回两个 NaN。应等待有效绘图区，结果不能判定遮挡 |
 
-### 3.2 创建、配置和取景
+### 创建、配置与释放
 
-| 签名 | 用法与副作用 |
+| 签名 | 使用场景与副作用 |
 |---|---|
-| `explicit QChartWidget3D(QWidget* parent = nullptr)` | 创建 D3 容器、直角投影、三根范围为 0～10 的数值轴和活动层。每轴初始 5 个主刻度 |
-| `~QChartWidget3D() override` | 先解除活动绑定，再释放三维投影和继承的后端资源 |
-| `void setDataBounds3D(const QCube& box)`、`void setDataBounds3D(const QVector3D& dataMin, const QVector3D& dataMax)` | 按已知数据域设置三轴范围。提供有效盒或两个有序角点。无完整轴组或无效盒时不提交。写入完成后调用 `fitWorld()` |
-| `void clearDataBounds3D()` | 把三轴恢复为 0～10，并按自动适配策略取景。系列保持不变 |
-| `void setProjection3D(std::unique_ptr<QChartProjection3D> proj)` | 将新投影交给 Widget。替换时保留世界视野盒，反算数值域，重建依赖投影的网格并使系列派生几何失效。拒绝空投影和绘制期替换 |
-| `void setGridMode3D(QChartLayer3D::GridMode m)` | 为当前层选择 `Box`、`FaceLine` 或 `Lattice`。无层时不保存预设。非恒等投影下应优先选择适合曲网格的模式 |
-| `void fitWorld()` | 自动适配开启时从数据盒重新取景并恢复默认观察方向。手动模式下保留用户镜头。仅改变窗口尺寸时不需要主动调用 |
-| `void setViewCube(const QCube& box)` | 恢复有效的世界视野盒，并重设近远裁剪面。相机变化会触发轴同步。无相机时无操作 |
-| `QPointF worldToPixel(const QVector3D& w) const` | 把世界点投到父 Widget 逻辑像素，无相机时返回 NaN 坐标。该结果不提供深度或遮挡判定 |
-
-### 3.3 复用默认手势的换算
+| `explicit QChartWidget3D(QWidget* parent = nullptr)` | 创建 D3 容器与 `QCartesianProjection3D`，可先配置投影再挂层 |
+| `~QChartWidget3D() override` | 在三维投影释放前解除活动关系 |
+| `void setProjection3D(std::unique_ptr<QChartProjection3D> proj)` | 交出候选所有权。空对象、帧内替换、活动层不接受或反算范围无效时保留原投影，候选不退回。成功后安排重绘并发出 `projectionChanged` |
+| `void setViewCube(const QCube& box)` | 将有效世界视野盒交给活动层。自动适配时按绘图区取景，手动时重设近远裁剪面。无层或盒无效时忽略 |
 
 以下静态函数仅计算增量，适用于外部控制器。
 
@@ -97,36 +92,27 @@ protected:
 
 ### 私有状态
 
-| 字段 | 写入与寿命 |
+| 成员 | 写入和使用 |
 |---|---|
-| `std::unique_ptr<QChartProjection3D> m_projection3D` | 初始持有 `QCartesianProjection3D`。替换前更新活动场景的借用，解绑撤销借用 |
-| `bool m_cameraTriggered = false` | 批量写三轴或按数据盒适配时暂时抑制反馈，防止部分更新或留白反写 |
-| `Drag3D m_drag3D = Drag3D::None`、`QPointF m_lastPixel` | 按下时进入 `Orbit` 或 `Pan`，移动时消费上次位置，结束时恢复 `None` |
-| `int m_plotAreaFitCount`、`m_plotAreaFitChangeCount`、`m_interactionFitCount` | 初值均为 0，依次统计布局解算、确实改变镜头的布局解算、交互解算。仅供诊断，不决定是否适配 |
+| `std::unique_ptr<QChartProjection3D> m_projection3D` | 构造时建立，替换通过基类检查后接管新对象 |
+| `Drag3D m_drag3D = Drag3D::None`、`QPointF m_lastPixel` | 按下时选择 Orbit 或 Pan，移动时计算逻辑像素增量，释放或中止时回到 None |
+| `m_plotAreaFitCount`、`m_plotAreaFitChangeCount`、`m_interactionFitCount` | 三个从零开始的 int，分别统计布局适配尝试、实际改变及滚轮触发的镜头适配。友元 `qchart_test::WidgetAccess` 可读写测试计数，不参与业务决策 |
 
 ### 内部函数
 
-- `Attachment prepareAttachment(QChartAbstractLayer* candidate) override final` 验证三维分支、轴辅助对象、数据盒和投影后的视野盒。提交时注入投影，连接视野与轴变化并设置初始盒。
-- `void updateAxes(const QCube& viewCube)` 先确认完整挂接与有效逆算结果，再在反馈保护内写三轴范围。
-- `void onPlotAreaChanged(const QRectF& newPlotArea) override final` 按新宽高比调整自动镜头。窗口尺寸变化保留观察姿态。
-- `void endInteraction() override final` 停止环绕或平移，禁止旧起点影响下一层。
-- 测试通过 [WidgetAccess](../../Test/support/WidgetAccess.h) 的 `plotAreaFitCount()`、`plotAreaFitChangeCount()`、`interactionFitCount()` 和 `resetDriveCounters()` 观测驱动次数，传入目标 Widget 引用。
+- `bool acceptsLayer(QChartAbstractLayer*) const override final` 核对 QChartLayer3D 接口，基类另查归属和投影兼容。
+- `void endInteraction() override final` 清除拖动模式，避免新层沿用上次按下的位置。
+- `void onPlotAreaChanged(const QRectF& newPlotArea) override final` 在已有相机且开启自动适配时，读取已提交的 `plotArea()` 并按 `FitConstraint::FixedFov` 调用 `fitCameraConfig()`。
 
 ## 6. 核心运行机制
 
-| 触发 | 计算路径 | 应保留的状态 |
-|---|---|---|
-| 首次挂接或换层 | 目标三轴 → 数据盒 → `computeViewCube()` → 相机 → 有效布局后适配 | 目标层的轴语义，不读取旧层视野 |
-| `fitWorld()` | 数据盒投影到世界空间，每侧增加相应边长 6% 的留白，按固定视场角适配并恢复约 45° 偏航、30° 俯仰 | 不把留白写回数据域 |
-| 调整窗口 | 使用新的绘图区比例解算相机距离及裁剪面 | 视野锚点和用户旋转姿态 |
-| 滚轮推拉 | 调整视野盒，按需解算镜头，反算三轴范围 | 用户姿态 |
-| 切换投影 | 原世界视野盒 → 新映射的 `computeDataBounds()` → 三轴 | 世界视野盒 |
+**挂接与换投影。** 挂接沿用候选层视野盒，首次有效布局可适配镜头。更换投影保留世界视野盒，从新映射反算范围，网格重新判断有效模式。若已知的是 Numeric 盒，使用活动层的 `fitToNumericBounds()` 显式取景。
 
-因此若希望用户旋转后仍保持观察角度，窗口缩放时不要手动调用 `fitWorld()`。
+**拖动与滚轮。** 环绕使用相邻像素差计算偏航和俯仰。平移按视野盒宽高与绘图区宽高之比换算，绘图区无效时跳过。滚轮调用 `dolly()`，盒未变化时结束。盒改变且开启自动适配时才按固定视场角重算镜头，最后请求重绘。
 
-## 7. 相关文档
+## 7. 相关类与参考文档
 
-[通用挂接与后端](QChartAbstractWidget.md) · [GL 宿主](GlPlotWidget.md) · [S1 三维销毁与降级](../testing/S1_widget_lifecycle.md)
+[通用挂接与后端](QChartAbstractWidget.md) · [三维层取景](../../src/layers/3d/QChartLayer3D.cpp) · [交互实现](../../src/widgets/QChartWidget3D.cpp) · [三种网格模式](../design/grid_series.md) · [S1 三维销毁与降级](../testing/S1_lifecycle.md)
 
 ## 8. 待讨论的问题
 

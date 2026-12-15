@@ -2,7 +2,7 @@
 #include <cmath>
 
 QLineSeries::QLineSeries(const QString& name, QObject* parent)
-    : QXYSeries(name, parent) {
+    : QPointSeries(name, parent) {
     m_themeColor = QColor("#1E88E5");
 }
 

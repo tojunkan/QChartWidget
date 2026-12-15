@@ -4,7 +4,7 @@
 
 ## 1. 环境有维度，Series 按绘制语义分类
 
-Widget 与 Layer 的 ChartDimension 必须一致，Camera 和 Projection 提供对应维度的运算。QChartAbstractSeries 不要求维度字段或支持集合，注册时不按坐标分量数筛选。折线、散点、多边形可以共用点集操作，矩形集合与曲面保留各自的数据组织方式。
+Widget 与 Layer 的 ChartDimension 必须一致，Camera 和 Projection 提供对应维度的运算。QChartAbstractSeries 不按维度分支。`supportsDimension(ChartDimension)` 默认接受 D2 和 D3。曲面 Series 覆写该查询，仅接受 D3，避免丢失高度后破坏曲面语义。Layer 注册前统一检查，拒绝时不建立订阅，也不尝试降维。折线、散点、多边形可以共用点集操作，矩形集合与曲面保留各自的数据组织方式。
 
 | Numeric 坐标 | 二维 Layer 的投影输入 | 三维 Layer 的投影输入 |
 |---|---|---|

@@ -34,15 +34,13 @@ set(QCHART_SOURCES
     src/projection/QInterpolatedProjection.cpp
 
     src/series/QChartAbstractSeries.cpp
-    src/series/2d/QXYSeries.cpp
-    src/series/2d/QScatterSeries.cpp
-    src/series/2d/QLineSeries.cpp
-    src/series/2d/QPolygonSeries.cpp
-    src/series/2d/QBarSeries.cpp
-    src/series/3d/QChartSeries3D.cpp
-    src/series/3d/QChartScatterSeries3D.cpp
-    src/series/3d/QChartLineSeries3D.cpp
-    src/series/3d/QChartSurfaceSeries.cpp
+    src/series/QPointSeries.cpp
+    src/series/QScatterSeries.cpp
+    src/series/QLineSeries.cpp
+    src/series/QPolygonSeries.cpp
+    src/series/QBarSeries.cpp
+    src/series/QGridSeries.cpp
+    src/series/QChartSurfaceSeries.cpp
 )
 
 # 库头文件（AUTOMOC 需要：含 Q_OBJECT 的类经此入 moc 扫描）
@@ -83,15 +81,13 @@ set(QCHART_HEADERS
     include/utils/ChartDimension.h
     include/series/QChartAbstractSeries.h
     include/series/QChartSeries.h
-    include/series/2d/QXYSeries.h
-    include/series/2d/QScatterSeries.h
-    include/series/2d/QLineSeries.h
-    include/series/2d/QPolygonSeries.h
-    include/series/2d/QBarSeries.h
-    include/series/3d/QChartSeries3D.h
-    include/series/3d/QChartScatterSeries3D.h
-    include/series/3d/QChartLineSeries3D.h
-    include/series/3d/QChartSurfaceSeries.h
+    include/series/QPointSeries.h
+    include/series/QScatterSeries.h
+    include/series/QLineSeries.h
+    include/series/QPolygonSeries.h
+    include/series/QBarSeries.h
+    src/series/QGridSeries.h
+    include/series/QChartSurfaceSeries.h
 )
 
 # ---- 库目标（moc 唯一持有者，红线不变）----
@@ -116,8 +112,6 @@ target_include_directories(QChartWidget PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include/projection/2d
     ${CMAKE_CURRENT_SOURCE_DIR}/include/projection/3d
     ${CMAKE_CURRENT_SOURCE_DIR}/include/series
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/series/2d
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/series/3d
     ${CMAKE_CURRENT_SOURCE_DIR}/include/utils
 )
 target_link_libraries(QChartWidget PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Svg Qt6::OpenGL Qt6::OpenGLWidgets)
@@ -164,4 +158,10 @@ if(BUILD_PROTOTYPE)
         set_tests_properties(grid_gl pipeline_gl PROPERTIES ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1")
     endif()
     set_tests_properties(providers grid_cpu pipeline_cpu PROPERTIES ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1")
+endif()
+
+option(BUILD_UNIT_TESTS "Build lifecycle unit tests" ON)
+if(BUILD_UNIT_TESTS)
+    add_subdirectory(Test/support)
+    add_subdirectory(Test/unit)
 endif()

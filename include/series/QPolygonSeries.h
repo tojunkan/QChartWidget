@@ -1,7 +1,7 @@
 #pragma once
-#include "QXYSeries.h"
+#include "QPointSeries.h"
 
-class QPolygonSeries : public QXYSeries
+class QPolygonSeries : public QPointSeries
 {
     Q_OBJECT
     Q_PROPERTY(QColor fillColor READ fillColor WRITE setFillColor NOTIFY fillColorChanged)

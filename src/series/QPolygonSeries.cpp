@@ -2,7 +2,7 @@
 #include <cmath>
 
 QPolygonSeries::QPolygonSeries(const QString& name, QObject* parent)
-    : QXYSeries(name, parent) {
+    : QPointSeries(name, parent) {
     m_themeColor = QColor("#42A5F5");
 }
 

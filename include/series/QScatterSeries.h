@@ -1,17 +1,13 @@
 #pragma once
-#include "QXYSeries.h"
+#include "QPointSeries.h"
 #include <QPen>
 
-class QScatterSeries : public QXYSeries
+class QScatterSeries : public QPointSeries
 {
     Q_OBJECT
     Q_PROPERTY(int markerSize READ markerSize WRITE setMarkerSize NOTIFY markerSizeChanged)
     Q_PROPERTY(QColor fillColor READ fillColor WRITE setFillColor NOTIFY fillColorChanged)
 public:
-    bool supportsDimension(ChartDimension d) const override {
-        return d == ChartDimension::D2 || d == ChartDimension::D3;
-    }
-
     enum class MarkerShape { Circle, Square, Triangle, Diamond, Plus, Cross };
 
     explicit QScatterSeries(const QString& name = {}, QObject* parent = nullptr);

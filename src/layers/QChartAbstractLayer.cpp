@@ -2,11 +2,25 @@
 #include <utility>
 #include "QChartAbstractWidget.h"
 #include "QChartAbstractSeries.h"
+#include "../series/QGridSeries.h"
 
 QChartAbstractLayer::QChartAbstractLayer(ChartDimension d, QChartAbstractWidget* parent)
     : QObject(parent), m_dimension(d)
 {
+    m_grid.reset(new QGridSeries(&m_parameters));
+    m_grid->setVisible(false);
+    connect(m_grid.get(), &QChartAbstractSeries::invalidated, this, &QChartAbstractLayer::invalidated);
 }
+
+QChartAbstractLayer::~QChartAbstractLayer() = default;
+
+bool QChartAbstractLayer::isGridVisible() const { return m_grid->isVisible(); }
+void QChartAbstractLayer::setGridVisible(bool visible) { m_grid->setVisible(visible); }
+QColor QChartAbstractLayer::gridColor() const { return m_grid->color(); }
+void QChartAbstractLayer::setGridColor(const QColor& color) { m_grid->setColor(color); }
+qreal QChartAbstractLayer::gridLineWidth() const { return m_grid->lineWidth(); }
+void QChartAbstractLayer::setGridLineWidth(qreal width) { m_grid->setLineWidth(width); }
+void QChartAbstractLayer::setGridTickRule(GridTickRule rule) { m_grid->setTickRule(std::move(rule)); }
 
 bool QChartAbstractLayer::addSeries(QChartAbstractSeries* s)
 {
@@ -60,6 +74,9 @@ QChartScene QChartAbstractLayer::collect(const QRectF& area, const QColor& backg
     scene.projection = m_projection;
     scene.plotArea = area;
     scene.backgroundColor = background;
+
+    if (m_grid && m_grid->isVisible())
+        scene.batches.append(m_grid->snapshot());
 
     // A producer may destroy another registered object while generating its result.
     QList<QPointer<QChartAbstractSeries>> sources;

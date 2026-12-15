@@ -1,6 +1,10 @@
 #include "QChartAbstractWidget.h"
 #include "QChartDebug.h"
 #include "QChartAbstractLayer.h"
+#include "QChartLayer.h"
+#include "QChartLayer3D.h"
+#include "QChartProjection.h"
+#include "QChartProjection3D.h"
 #include "QChartPlotAreaLayout.h"
 #include "QPainterChartRenderer.h"
 #include "QOpenGLChartRenderer.h"
@@ -13,8 +17,42 @@
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QLoggingCategory>
+#include <cmath>
 
 Q_LOGGING_CATEGORY(logAbstractWidget, "chart.abstractwidget")
+
+namespace {
+
+bool finiteRect(const QRectF& r)
+{
+    return r.isValid() && std::isfinite(r.left()) && std::isfinite(r.top())
+        && std::isfinite(r.width()) && std::isfinite(r.height());
+}
+
+bool finiteCube(const QCube& c)
+{
+    return c.isValid()
+        && std::isfinite(c.min.x()) && std::isfinite(c.min.y()) && std::isfinite(c.min.z())
+        && std::isfinite(c.max.x()) && std::isfinite(c.max.y()) && std::isfinite(c.max.z());
+}
+
+bool hasValidWindow(const QChartAbstractWidget& widget,
+                    const QChartAbstractLayer& layer,
+                    const QChartAbstractProjection& projection)
+{
+    if (widget.dimension() == ChartDimension::D2) {
+        const auto* l = dynamic_cast<const QChartLayer*>(&layer);
+        const auto* p = dynamic_cast<const QChartProjection*>(&projection);
+        if (!l || !p) return false;
+        return finiteRect(p->computeDataBounds(l->viewRect()));
+    }
+    const auto* l = dynamic_cast<const QChartLayer3D*>(&layer);
+    const auto* p = dynamic_cast<const QChartProjection3D*>(&projection);
+    if (!l || !p) return false;
+    return finiteCube(p->computeDataBounds(l->viewCube()));
+}
+
+} // namespace
 
 QChartAbstractWidget::QChartAbstractWidget(ChartDimension dimension, QWidget* parent)
     : QWidget(parent), m_dimension(dimension)
@@ -323,7 +361,10 @@ bool QChartAbstractWidget::replaceProjection(const QChartAbstractProjection* nex
 {
     if (!next || structureLocked()) return false;
     if (validateBinding()) {
-        if (!m_layer->acceptsProjection(*next)) return false;
+        if (!m_layer->acceptsProjection(*next))
+            return false;
+        if (!hasValidWindow(*this, *m_layer, *next))
+            return false;
         m_layer->m_projection = next;
     }
     return true;
@@ -334,8 +375,11 @@ void QChartAbstractWidget::setLayer(QChartAbstractLayer* candidate)
     if (structureLocked() || !candidate || candidate->busy()) return;
     validateBinding();
     if (candidate == m_layer) return;
+    const auto* mapping = projection();
     if (candidate->parent() != this || candidate->dimension() != dimension()
-        || !acceptsLayer(candidate) || !candidate->acceptsProjection(*projection())) {
+        || !acceptsLayer(candidate) || !mapping
+        || !candidate->acceptsProjection(*mapping)
+        || !hasValidWindow(*this, *candidate, *mapping)) {
         qWarning("Cannot attach incompatible layer");
         return;
     }

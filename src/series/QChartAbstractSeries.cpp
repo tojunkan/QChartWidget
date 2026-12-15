@@ -1,8 +1,8 @@
 #include "QChartAbstractSeries.h"
 #include <QScopeGuard>
 
-QChartAbstractSeries::QChartAbstractSeries(ChartDimension dimension, const QString& n, QObject* p)
-    : QObject(p), m_defaultDimension(dimension), m_name(n) {
+QChartAbstractSeries::QChartAbstractSeries(const QString& n, QObject* p)
+    : QObject(p), m_name(n) {
     connect(this, &QChartAbstractSeries::dataChanged, this, &QChartAbstractSeries::invalidate);
     connect(this, &QChartAbstractSeries::colorChanged, this, &QChartAbstractSeries::invalidate);
     connect(this, &QChartAbstractSeries::opacityChanged, this, &QChartAbstractSeries::invalidate);

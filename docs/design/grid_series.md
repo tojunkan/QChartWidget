@@ -4,9 +4,11 @@
 
 ## 1. 谁决定网格
 
-Layer 可以拥有一个 QGridSeries。它直接读取本层只读 Parameters，取得维度、Numeric 范围和投影信息，无需外部数据供应函数。它与普通 Series 一样交付图元和文字快照。Layer 统一收集，Renderer 按图元类型执行。清空外部 Series 时保留网格。
+每个 Layer 私有持有一个 QGridSeries，默认隐藏。网格不加入 QObject 子树，也不对外提供指针。它直接读取本层只读 Parameters，取得维度、Numeric 范围和投影信息，无需外部数据供应函数。它与普通 Series 一样交付图元和文字快照。Layer 统一收集，Renderer 按图元类型执行。清空外部 Series 时保留网格。
 
 网格由 Numeric 坐标关系定义。Camera 决定取景，观察方向本身不选择网格所在的面。范围无效时停止生成，等待输入恢复。网格不参与反算自身的取景范围。
+
+用户通过 Layer 的 `setGridVisible()`、`setGridColor()`、`setGridLineWidth()` 和 `setGridTickRule()` 配置网格。三维层通过 `setGridMode()` 选取模式，`gridMode()` 返回请求值，`effectiveGridMode()` 返回当前生效值。卸层保留配置，层析构时先释放网格，再释放参数入口。
 
 ## 2. 参数域和二维规则
 

@@ -8,6 +8,10 @@ class QChartLayer3D : public QChartAbstractLayer
 {
     Q_OBJECT
 public:
+    enum class GridMode { Box, FaceLine, Lattice };
+    void setGridMode(GridMode mode);
+    GridMode gridMode() const;
+    GridMode effectiveGridMode() const;
     explicit QChartLayer3D(QChartWidget3D* parent);
     QChartCamera3D* camera3D() { return &m_camera; }
     const QChartCamera3D* camera3D() const { return &m_camera; }

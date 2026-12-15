@@ -17,7 +17,7 @@
 - 选择扩展位置时，先看[扩展契约](design/extension_contract.md)与[基类和派生类的分工](design/design_base_derived.md)。
 - 判断对象由谁销毁、解绑后还可以做什么，查[对象生命周期与挂接契约](design/object_lifecycle_contract.md)。
 - 追踪一帧怎样生成，以及修改数据后从哪里重算，查[绘制管线](design/design_drawing_pipeline.md)与[脏变量及缓存失效契约](design/invalidation_contract.md)。
-- 查找验证方法与实测结果，读[测试体系](testing/test_architecture.md)和 [S1 生命周期测试](testing/S1_widget_lifecycle.md)。测试结果只说明相应版本和场景的表现。
+- 查找验证方法与实测结果，读[测试体系](testing/test_architecture.md)和 [S1 生命周期测试](testing/S1_lifecycle.md)。测试结果只说明相应版本和场景的表现。
 
 ## 文件与范围
 

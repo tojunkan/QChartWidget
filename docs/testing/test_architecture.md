@@ -1,6 +1,6 @@
 # 测试架构总纲（S0–S9）
 
-> 阶段规划 · S0 建立测试工具和夹具，S1 验证[对象生命周期](S1_widget_lifecycle.md)。第 8 节给出后续顺序。旧记录保留原有编号。
+> 阶段规划 · [S0](S0_test_support.md) 随各专题维护公共测试工具，S1 验证[对象生命周期](S1_lifecycle.md)。第 8 节给出后续顺序。旧记录保留原有编号。
 
 > 定位：测试与 bench 的长期口径；不记录具体用例的逐条断言（那属于各片矩阵）。
 > 生命周期以[对象生命周期契约](../design/object_lifecycle_contract.md)为准，绘制行为参考[绘制管线](../design/design_drawing_pipeline.md)。当前实现与目标分开记录。
@@ -17,23 +17,7 @@
 
 只被 `QChartUnitTests` / `QChartIntegrationTests` / 以后的 `QChartBench` 链接；不进产品库、不安装、无 Q_OBJECT/moc。
 
-按功能分类（不是按 CPU/GPU 分）：
-
-```
-Test/support/
-  Assertions.*      相等/角度/颜色/图像差/toString
-  Pixels.*          ink/bounds/DPR/logical↔device/grab
-  Artifacts.*       产物/临时目录
-  Events.*          鼠标/滚轮/键/等待/RepaintCounter
-  Observation.*     LogCapture/BatchLogParser/dirty lines
-  Fixtures.*        Prim/Layer2D/Layer3D/Widget/Widget3D/Scene
-  DataGenerators.*  sine/NaN/scatter/spherical/surface
-  ProbeRenderer.*   ProbePainterRenderer
-  GL.*              context/FBO/program/GL host/error
-```
-
-**放 support**：通用夹具、断言、观察钩子、测试数据、GL 上下文/FBO/日志解析。
-**不放 support**：产品数学的替代实现、某个测试的期望/魔数、核心类 mock、私有成员访问 shim、新核心钩子。
+[S0 公共测试支持](S0_test_support.md)列出工具选择、事件等待、寿命检查和旧夹具退役规则。专题专用的对象组合与故障注入留在对应测试目录。必要的内部观测通过受限的测试访问入口完成，产品的继承权限由产品契约决定。
 
 ## 3. 相等语义
 
@@ -106,12 +90,12 @@ pixelEq(a,b,epsPx)           // 屏幕位置绝对像素容差
 
 ### 各阶段交付
 
-共十个阶段。S0 是可持续补充的公共基础，S1 是首个产品契约。生命周期先验证“对象还能不能用”，S2–S5 验证“计算结果是否有效”，S6–S8 验证“用户实际看到什么”，最后才测性能。文档、脚本、证据和缺口清单随阶段交付。
+S0 贯穿后续九个阶段，S1 是首个产品契约。生命周期先验证“对象还能不能用”，S2–S5 验证“计算结果是否有效”，S6–S8 验证“用户实际看到什么”，最后才测性能。文档、脚本、证据和缺口清单随阶段交付。
 
 | 阶段 | 负责的问题 | 进入下一阶段前应有的证据 |
 |---|---|---|
-| S0 测试基础与夹具 | 构建接线、断言、数据生成、事件推进、像素读回、GL 探测和夹具自测 | 用已知输入和反例验证所用工具。Widget 冒烟只确认环境可运行 |
-| S1 对象生命周期 | 2D/3D 所有权、挂接、换层、提前销毁、延迟回调及 GL 宿主释放 | [生命周期计划](S1_widget_lifecycle.md)逐行回填，拒绝后原场景可用，销毁后旧关系失效 |
+| [S0 公共测试支持](S0_test_support.md) | 构建接线、断言、数据生成、事件推进、像素读回、GL 探测和夹具自测 | 用已知输入和反例验证所用工具。Widget 冒烟只确认环境可运行 |
+| S1 对象生命周期 | 2D/3D 所有权、挂接、换层、提前销毁、延迟回调及 GL 宿主释放 | [生命周期计划](S1_lifecycle.md)逐行回填，拒绝后原场景可用，销毁后旧关系失效 |
 | S2 Axis | Data 与 Numeric 翻译、类别和时间边界、范围、刻度、边框占位 | 固定输入得到预期数值、标签和尺寸，覆盖不可逆及无效值 |
 | S3 Projection 与 Camera | Numeric、Cartesian、像素的正反变换，观察窗口、fit 和交互数学 | 已知点、奇点、往返误差和非等比窗口的数值断言 |
 | S4 Series 与图元 | 二维三维系列收集、过滤、标签绑定和段归属 | 单独收集时逐项检查 Numeric 产物，无需绘制设备 |

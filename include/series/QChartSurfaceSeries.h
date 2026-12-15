@@ -1,9 +1,12 @@
 #pragma once
-#include "QChartSeries3D.h"
+#include "QPointSeries.h"
 
-class QChartSurfaceSeries : public QChartSeries3D {
+class QChartSurfaceSeries : public QPointSeries {
     Q_OBJECT
 public:
+    bool supportsDimension(ChartDimension d) const override {
+        return d == ChartDimension::D3;
+    }
 
     enum class RenderMode {
         Surface,

@@ -20,7 +20,7 @@ Series 允许直接写入数值，或在数据失效后的首次读取时调用 
 Numeric  ── Projection ──→  View  ── Camera 与绘制区域 ──→  Pixel
 ```
 
-在 Numeric 进入 Projection 之前，按[目标维度](design_base_derived.md)适配顶点和 Numeric 文字锚点。二维忽略第三分量，三维缺失第三分量时补零。CPU 和 GPU 遵守同一约定，不能先做三维投影再丢弃深度。共享快照、屏幕坐标及拓扑索引不受改写。
+仅对通过 `supportsDimension()` 准入检查的 Series，在 Numeric 进入 Projection 之前，按[目标维度](design_base_derived.md)适配顶点和 Numeric 文字锚点。二维忽略第三分量，三维缺失第三分量时补零。CPU 和 GPU 遵守同一约定，不能先做三维投影再丢弃深度。共享快照、屏幕坐标及拓扑索引不受改写。
 
 [网格](grid_series.md)在 Numeric 空间生成。FaceLine 的面需要保留二维参数域，后端应能在域内取样。非线性映射下，仅投影四角再连接可能漏掉整个曲面。
 

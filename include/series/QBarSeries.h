@@ -8,6 +8,10 @@ class QBarSeries : public QChartSeries
 {
     Q_OBJECT
 public:
+    bool supportsDimension(ChartDimension d) const override
+    {
+        return d == ChartDimension::D2;
+    }
     explicit QBarSeries(const QString& name = {}, QObject* parent = nullptr);
 
     using DataProvider = std::function<QVector<QRectF>()>;

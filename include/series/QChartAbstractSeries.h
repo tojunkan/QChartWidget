@@ -20,7 +20,6 @@ class QChartAbstractSeries : public QObject
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged)
 
 private:
-    const ChartDimension m_defaultDimension;
     mutable QChartSegment m_cache;
     mutable bool m_dirty = true;
     mutable bool m_collecting = false;
@@ -31,12 +30,14 @@ private:
     void fetchData() const;
 
 public:
-    virtual bool supportsDimension(ChartDimension d) const { return d == m_defaultDimension; }
+    virtual bool supportsDimension(ChartDimension d) const {
+        return d == ChartDimension::D2 || d == ChartDimension::D3;
+    }
     // Value return keeps acquired storage alive even if this Series is removed.
     QChartSegment snapshot() const;
     bool hasDataProvider() const { return bool(m_fetch); }
     void invalidateData();
-    explicit QChartAbstractSeries(ChartDimension dimension, const QString& name = {}, QObject* parent = nullptr);
+    explicit QChartAbstractSeries(const QString& name = {}, QObject* parent = nullptr);
     virtual ~QChartAbstractSeries() = default;
 
     virtual int count() const = 0;

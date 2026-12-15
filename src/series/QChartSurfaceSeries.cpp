@@ -3,7 +3,7 @@
 #include <cmath>
 
 QChartSurfaceSeries::QChartSurfaceSeries(const QString& name, QObject* parent)
-    : QChartSeries3D(name, parent) {}
+    : QPointSeries(name, parent) {}
 
 void QChartSurfaceSeries::setGrid(int rows, int cols, const QVector<QVector3D>& pts) {
     if (rows < 0 || cols < 0 || pts.size() != rows * cols) {

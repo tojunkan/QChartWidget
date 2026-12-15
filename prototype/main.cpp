@@ -8,6 +8,7 @@
 #include "QPolarProjection.h"
 #include "QCartesianProjection.h"
 #include <QApplication>
+#include <QtCore/qtestsupport_core.h>
 #include <QOpenGLWidget>
 #include <QTimer>
 #include <QEventLoop>
@@ -185,7 +186,7 @@ int main(int argc, char** argv)
         caption.setName("second");
     };
     CHECK(flat->addSeries(&caption) && flat->addSeries(pending));
-    settle();
+    CHECK(QTest::qWaitFor([&] { return caption.translations >= 2; }, 5000));
     CHECK(flat->seriesList().size() == 1);
     CHECK(caption.translations == 2);
     CHECK(caption.snapshot().labels.first().text == "second");

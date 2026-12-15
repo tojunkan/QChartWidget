@@ -1,4 +1,5 @@
 #pragma once
+
 #include <QObject>
 
 class TestGlHostLifecycle : public QObject

@@ -1,6 +1,7 @@
 #include "QChartWidget.h"
 #include "QLineSeries.h"
 #include <QApplication>
+#include <QtCore/qtestsupport_core.h>
 #include <QEventLoop>
 #include <QOpenGLWidget>
 #include <QTimer>
@@ -92,11 +93,18 @@ int main(int argc, char** argv)
     wave.setColor(QColor("#cc412b"));
     wave.setLineWidth(3);
     CHECK(layer->addSeries(&grid) && layer->addSeries(&wave));
+    auto* host = chart.findChild<QOpenGLWidget*>();
+    CHECK(!gl || host);
+    // paintGL may first run with a provisional framebuffer before the host
+    // has its final geometry. Wait for composition at the actual plot size.
+    bool presented = false;
+    if (host) QObject::connect(host, &QOpenGLWidget::frameSwapped, &chart, [&] {
+        presented = host->geometry() == chart.plotArea().toRect();
+    });
     chart.show();
     if (!app.arguments().contains("--check")) return app.exec();
 
-    settle();
-    auto* host = chart.findChild<QOpenGLWidget*>();
+    CHECK(QTest::qWaitFor([&] { return reads >= 1 && (!gl || presented); }, 5000));
     CHECK(!gl || (host && host->isValid()));
     CHECK(reads == 1 && !grid.snapshot().prims.isEmpty());
     auto image = [&] { return gl ? host->grabFramebuffer() : chart.grab().toImage(); };
@@ -118,16 +126,20 @@ int main(int argc, char** argv)
     chart.panViewCartesian(0.5, 0.25);
     chart.zoomViewCartesian(0, 0, 0.5, 0.5);
     CHECK(reads == 1);
-    settle();
-    CHECK(paints.count > 0 && reads == 2);
+    CHECK(QTest::qWaitFor([&] { return reads >= 2; }, 5000));
+    CHECK(paints.count > 0);
+    CHECK(reads == 2);
     CHECK(wave.snapshot().prims.constData() == waveCache.prims.constData());
     CHECK(grid.snapshot().prims.constData() != gridCache.prims.constData());
     CHECK(grid.points().first().y() == params->dataBounds().top());
     CHECK(image() != first);
     chart.resize(650, 350);
-    settle();
+    CHECK(QTest::qWaitFor([&] { return reads >= 3; }, 5000));
     CHECK(reads == 3 && params->plotArea() == chart.plotArea());
+    paints.count = 0;
     grid.setLineWidth(2);
+    CHECK(QTest::qWaitFor([&] { return paints.count > 0; }, 5000));
+    // Measure idle paints only after pending resize and style events have drained.
     settle();
     CHECK(reads == 3);
     paints.count = 0;
