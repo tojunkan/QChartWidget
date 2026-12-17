@@ -38,11 +38,15 @@ signals:
     void invalidated();
 
 protected:
-    explicit QChartAbstractLayer(ChartDimension dimension, QChartAbstractWidget* parent);
     virtual bool acceptsProjection(const QChartAbstractProjection&) const { return true; }
 
 private:
     friend class QChartAbstractWidget;
+    friend class QChartLayer;
+    friend class QChartLayer3D;
+    friend struct qchart_test::LayerAccess;
+
+    explicit QChartAbstractLayer(ChartDimension dimension, QChartAbstractWidget* parent);
     virtual const QChartAbstractCamera* sceneCamera() const = 0;
     QChartScene collect(const QRectF& area, const QColor& background) const;
     void unregisterSeries(QChartAbstractSeries* series);
@@ -55,8 +59,6 @@ private:
     const ChartDimension m_dimension;
     QChartParameters m_parameters{this};
     const QChartAbstractProjection* m_projection = nullptr;
-    friend class QChartLayer3D;
-    friend struct qchart_test::LayerAccess;
     std::unique_ptr<QGridSeries> m_grid;
     QList<QChartAbstractSeries*> m_series;
     QHash<QChartAbstractSeries*, Subscription> m_connections;

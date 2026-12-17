@@ -21,20 +21,21 @@ S0 随 [S1～S9](test_architecture.md) 的实际需求维护。每个专题只�
 | [WidgetAccess](../../Test/support/WidgetAccess.h)、[LayerAccess](../../Test/support/LayerAccess.h) | 核对宿主身份、网格寿命及只读批次。仅在公共行为不足以验证契约时使用。测试不得直接改写挂接、订阅或脏标记来制造通过结果 |
 | Assertions | 保留浮点、角度和颜色等具有明确误差语义的比较。容差由场景选择 |
 | Artifacts、DataGenerators、Observation | 当前参与编译。后续按真实调用检查数据类型、日志格式和复用价值，暂不扩充 |
-| Fixtures、Support.h | 旧夹具依赖数值轴和已撤销的场景访问器。停止新增引用，使用者改为按需包含具体头文件 |
-| ProbeRenderer | 当前未编入支持库。S5 需要区分变换、裁剪与提交次数时再核对阶段契约。只为验证失效通知时无需替换 Renderer |
+| [ProbeRenderer](../../Test/support/ProbeRenderer.h) | 用真实场景检查变换、裁剪、图元与标签提交次数。仅验证失效通知时无需替换 Renderer |
+
+按需包含具体工具头文件。支撑工具的自测已接入 QChartUnitTests，包括[数据生成与渲染计数](../../Test/unit/tests/test_support_data_probe.cpp)和 [GL 环境、宿主与布局](../../Test/unit/tests/test_test_support_gl.cpp)。GL 用例直接构造窗口。
 
 ## 3. 夹具不得反向决定产品可见性
 
-[QChartAbstractLayer](../layer/QChartAbstractLayer.md) 的目标是只允许库内二维、三维分支直接构造基类部分。开发者仍可继承具体层。现有 `BareLayer` 属于 S1 的临时测试类型，随直接继承入口一起退役。无需给它友元权限、测试专用构造函数或条件编译后门。
+[QChartAbstractLayer](../layer/QChartAbstractLayer.md)  的私有构造函数只供库内维度分支构造基类部分。测试与开发者都从具体层派生。
 
 | W23 要证明什么 | 封闭继承后的验证 |
 |---|---|
 | 外部不能构造直接派生的层 | 用独立编译反例实现所有纯虚函数，再尝试调用基类构造函数。只接受因构造访问权限导致的失败。仅断言基类是抽象类无法证明这一点 |
 | 合法扩展仍可用 | 在相同编译环境下从两个具体层派生、构造并覆写 `acceptsProjection()`，作为正对照 |
-| 不兼容候选不能替换有效层 | 保留能由公共接口构造的跨维拒绝用例。具体层构造时要求同维宿主，若跨维也必然跨宿主，应另设同维跨宿主对照，并注明前者无法单独证明维度检查。不要为隔离一个条件伪造非法对象 |
+| 不兼容候选不能替换有效层 | [W23](S1_lifecycle.md) 用真实的异维候选层，在挂接前通过 `setParent()` 指向目标窗口，隔离维度条件。W08 单独检查同维跨宿主拒绝 |
 
-迁移时同步更新 [S1 的 W23](S1_lifecycle.md) 和对应数据行。旧结果只说明原夹具下的行为，不能沿用为编译期验证结果。
+编译检查独立执行，不计入 W23 的运行时结果。
 
 ## 4. 时序与寿命如何验收
 

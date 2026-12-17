@@ -11,6 +11,8 @@
 #include "lifecycle/test_object_teardown.h"
 #include "lifecycle/test_gl_host_lifecycle.h"
 #include "test_grid_series.h"
+#include "test_support_data_probe.h"
+#include "test_test_support_gl.h"
 
 int main(int argc, char* argv[])
 {
@@ -48,6 +50,8 @@ int main(int argc, char* argv[])
     run(new TestWidgetLifecycle, "TestWidgetLifecycle");
     run(new TestObjectTeardown, "TestObjectTeardown");
     run(new TestGridSeries, "TestGridSeries");
+    run(new TestSupportDataProbe, "TestSupportDataProbe");
+    run(new TestSupportGL, "TestSupportGL");
     run(new TestGlHostLifecycle, "TestGlHostLifecycle");
 
     if (!selected.isEmpty() && !ranSelected) {

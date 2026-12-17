@@ -36,7 +36,7 @@
 | W19 / L1–L3 | attachOnce | 无层时创建候选，选中、平移、重复选择 | 创建不抢占；首次选择生效；重复选择不复位，范围同步不重复 | 1/1 通过 |
 | W20 / L5 | unsetKeepsChildren | 有待帧时解绑两次，再修改旧相机 | 窗口视窗无效、旧回调无效；层、网格、外部系列仍存活且 parent 未变 | 1/1 通过 |
 | W22 / R1 | rejectNullArguments | 分行传空层和空系列 | 满足 P；传空层不执行解绑 | 2/2 通过 |
-| W23 / R2 | rejectIncompatibleLayer | 2D/3D 互换，另测维度相同但缺少必需分支接口 | 满足 P，诊断可区分维度和接口不兼容 | 2/2 通过 |
+| W23 / R2 | rejectIncompatibleLayer | 候选层的 parent 为目标窗口，分别测 `3d-into-2d` 和 `2d-into-3d` | 满足 P，原活动层保持不变且无切层通知 | 2/2 通过 |
 | W24 / R5 | rejectIncompatibleSeries | 曲面已加入三维层，尝试再加入二维层；另测自定义仅支持二维的系列加入三维层 | 满足 P；拒绝前不取数，修改后仅原层接收通知，目标层无新增订阅 | 1/1 通过 |
 | W25 / R7 | rejectInvalidWindow | 候选投影产生无效窗口；对照组只有 plotArea 尚未就绪 | 前者满足 P，后者允许挂接并延后适配 | 2/2 通过 |
 | W26 / R6 | rejectStructuralReentry | 自定义系列收集时尝试换层、解绑或增删系列，另发一次普通失效 | 拒绝结构变更，当前遍历完成，普通请求下一轮仍可消费 | 5/5 通过 |

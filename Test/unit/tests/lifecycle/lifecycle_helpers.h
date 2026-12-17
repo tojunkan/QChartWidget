@@ -162,16 +162,4 @@ protected:
     }
 };
 
-// A non-QChartLayer with the right dimension: widget admission must reject it.
-class BareLayer final : public QChartAbstractLayer
-{
-public:
-    BareLayer(ChartDimension dimension, QChartAbstractWidget* parent)
-        : QChartAbstractLayer(dimension, parent) {}
-
-private:
-    QChartCamera m_camera;
-    const QChartAbstractCamera* sceneCamera() const override { return &m_camera; }
-};
-
 } // namespace lifecycle

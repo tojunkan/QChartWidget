@@ -6,6 +6,8 @@ set(QCHART_UNIT_HEADERS
     tests/lifecycle/test_object_teardown.h
     tests/lifecycle/test_gl_host_lifecycle.h
     tests/test_grid_series.h
+    tests/test_support_data_probe.h
+    tests/test_test_support_gl.h
 )
 
 set(QCHART_UNIT_SOURCES
@@ -14,6 +16,8 @@ set(QCHART_UNIT_SOURCES
     tests/lifecycle/test_object_teardown.cpp
     tests/lifecycle/test_gl_host_lifecycle.cpp
     tests/test_grid_series.cpp
+    tests/test_support_data_probe.cpp
+    tests/test_test_support_gl.cpp
 )
 
 qt6_wrap_cpp(QCHART_UNIT_MOCS ${QCHART_UNIT_HEADERS})

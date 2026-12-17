@@ -7,6 +7,7 @@ add_library(QChartTestSupport STATIC
     GL.cpp
     Observation.cpp
     Pixels.cpp
+    ProbeRenderer.cpp
 )
 set_target_properties(QChartTestSupport PROPERTIES AUTOMOC OFF)
 

@@ -10,7 +10,7 @@
 
 #include "Assertions.h"
 #include "Events.h"
-#include "Fixtures.h"
+#include "QChartWidget.h"
 #include "GL.h"
 #include "../../support/WidgetAccess.h"
 #include "QChartPlotAreaLayout.h"
@@ -123,8 +123,9 @@ void TestSupportGL::glHostProbe()
     if (!requireGL())
         QSKIP("no GL 4.3 Core context");
 
-    WidgetFixture fixture(QSize(200, 150));
-    QChartWidget* widget = fixture.chartWidget();
+    QChartWidget chart;
+    chart.resize(200, 150);
+    auto* widget = &chart;
     widget->setRenderBackend(QChartAbstractWidget::RenderBackend::OpenGL);
     widget->show();
     processEvents(100);
@@ -148,8 +149,8 @@ void TestSupportGL::glHostProbe()
 void TestSupportGL::hostLayout()
 {
     if (!requireGL()) QSKIP("no GL 4.3 Core context");
-    WidgetFixture fixture(QSize(720, 540));
-    auto& chart = *fixture.chartWidget();
+    QChartWidget chart;
+    chart.resize(720, 540);
     auto* layout = WidgetAccess::plotAreaLayout(chart);
     QVERIFY(layout && !layout->host());
     chart.setRenderBackend(QChartAbstractWidget::RenderBackend::OpenGL);

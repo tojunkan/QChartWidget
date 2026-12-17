@@ -170,26 +170,41 @@ void TestWidgetLifecycle::rejectNullArguments()
 // W23
 void TestWidgetLifecycle::rejectIncompatibleLayer_data()
 {
-    QTest::addColumn<int>("layerKind");
-    QTest::newRow("bare-2d") << 0;
-    QTest::newRow("bare-3d") << 1;
+    QTest::addColumn<bool>("target3D");
+    QTest::newRow("3d-into-2d") << false;
+    QTest::newRow("2d-into-3d") << true;
 }
 
 void TestWidgetLifecycle::rejectIncompatibleLayer()
 {
-    QFETCH(int, layerKind);
-    Chart c;
-    QVERIFY(c.attach());
-    auto* bare = new BareLayer(layerKind == 0 ? ChartDimension::D2 : ChartDimension::D3,
-                               &c.widget);
-    const auto window = c.widget.parameters()->viewRect();
-
-    expectAttachRejected();
-    c.widget.setLayer(bare);
-
-    QVERIFY(c.widget.layer() == c.layer);
-    QVERIFY(bare->parent() == &c.widget);
-    QCOMPARE(c.widget.parameters()->viewRect(), window);
+    QFETCH(bool, target3D);
+    auto check = [](auto& chart, QChartAbstractLayer* candidate) {
+        // Isolate dimension from ownership. W08 covers a foreign parent.
+        candidate->setParent(&chart.widget);
+        QVERIFY(chart.attach());
+        const auto* mapping = chart.layer->projection();
+        const auto before = chart.layer->seriesList();
+        QSignalSpy changes(chart.widget.parameters(), &QChartParameters::viewChanged);
+        expectAttachRejected();
+        chart.widget.setLayer(candidate);
+        QVERIFY(chart.widget.layer() == chart.layer);
+        QVERIFY(candidate->parent() == &chart.widget);
+        QVERIFY(!candidate->projection());
+        QCOMPARE(chart.layer->projection(), mapping);
+        QCOMPARE(chart.layer->seriesList(), before);
+        QCOMPARE(changes.count(), 0);
+    };
+    if (target3D) {
+        Chart3D chart;
+        const auto box = chart.layer->viewCube();
+        check(chart, new QChartLayer(nullptr));
+        QVERIFY(chart.widget.viewCube() == box);
+    } else {
+        Chart chart;
+        const auto rect = chart.layer->viewRect();
+        check(chart, new QChartLayer3D(nullptr));
+        QCOMPARE(chart.widget.viewRect(), rect);
+    }
 }
 
 // W24

@@ -2,7 +2,7 @@
 
 ## 1. 类概述
 
-**单活动层版 · 目标参考**　模块 `layers`，头文件 [QChartAbstractLayer.h](../../include/layers/QChartAbstractLayer.h)。继承 `QObject`，抽象类，不可实例化。应用通过共同接口管理二维和三维内容。开发者从 [QChartLayer](QChartLayer.md) 或 [QChartLayer3D](QChartLayer3D.md) 派生。封闭直接继承的实现差异见第 9 章。
+**单活动层版 · 目标参考**　模块 `layers`，头文件 [QChartAbstractLayer.h](../../include/layers/QChartAbstractLayer.h)。继承 `QObject`，抽象类，不可实例化。应用通过共同接口管理二维和三维内容。开发者从 [QChartLayer](QChartLayer.md) 或 [QChartLayer3D](QChartLayer3D.md) 派生。外部派生类无法直接调用抽象层的私有构造函数。
 
 一个 Layer 把按序注册的系列和自有网格放在同一台相机下。Widget 选择活动层、提供唯一投影并调度绘制。Series 生成图元和文字，Layer 收集只读批次，Renderer 负责输出。切换取景组合用不同的层，复用同一份内容可以注册同一个 Series。
 
@@ -122,10 +122,10 @@ void markMidpoints(QChartAbstractLayer& layer)
 
 ### 5.2 内部操作与授权
 
-- `explicit QChartAbstractLayer(ChartDimension dimension, QChartAbstractWidget* parent)` 建立父子关系、参数入口和隐藏网格，把网格失效接入层通知。目标访问范围见第 9 章。
+- `explicit QChartAbstractLayer(ChartDimension dimension, QChartAbstractWidget* parent)` 建立父子关系、参数入口和隐藏网格，把网格失效接入层通知。
 - `bool busy() const` 读取结构保护状态。`void unregisterSeries(QChartAbstractSeries* series)` 同时移除订阅和顺序项，调用方负责通知。
 - `virtual const QChartAbstractCamera* sceneCamera() const = 0` 由内置维度类以 `final` 返回自有相机。`QChartScene collect(const QRectF& area, const QColor& background) const` 用本帧环境和快照构造场景。
-- 友元 `QChartAbstractWidget` 管理挂接、帧保护和收集。`QChartLayer3D` 转发私有网格模式配置。`qchart_test::LayerAccess` 仅供测试核对实例寿命和场景批次。
+- 友元 `QChartAbstractWidget` 管理挂接、帧保护和收集。`QChartLayer` 和 `QChartLayer3D` 构造基类部分，后者还转发私有网格模式配置。`qchart_test::LayerAccess` 仅供测试核对实例寿命和场景批次。
 
 ## 6. 核心运行机制
 
@@ -144,7 +144,3 @@ void markMidpoints(QChartAbstractLayer& layer)
 ## 8. 待讨论的问题
 
 **是否增加显式重排接口？** 移除再加入可将成员移至末尾，但会重建订阅。若图例支持频繁拖动排序，可考虑仅移动顺序项。应以多层共享场景验证其他层顺序和订阅次数不变。
-
-## 9. 实现差异与待办事项（临时）
-
-目标只允许库内两个维度类直接构造基类部分。当前构造函数仍为 `protected`，第三方可直接派生并实现 `sceneCamera()`。落实时限制构造权限，撤销直接派生的测试类型 BareLayer。按 [S0 的编译检查与 W23 迁移方案](../testing/S0_test_support.md)验证外部不能直接构造派生对象、两个具体分支仍可扩展，保留可通过公共接口触发的挂接拒绝检查。
