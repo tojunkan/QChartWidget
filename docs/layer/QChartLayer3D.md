@@ -102,7 +102,7 @@ protected:
 
 **私有状态。** `QChartCamera3D m_camera` 是值成员，初始视野盒为 `(0,0,0)` 至 `(10,10,10)`，默认开启自动适配。请求模式由基类私有网格保存，三维层不再复制一份模式字段。有效模式随当前投影查询。
 
-**内部入口。** 构造时传入 `ChartDimension::D3`。相机 `viewChanged` 分别驱动参数通知和层失效。`const QChartAbstractCamera* sceneCamera() const final` 为场景提供同一相机。基类授予本类友元访问权，三个模式方法转发给网格，派生类只能使用公开配置接口。
+**内部入口。** 构造时传入 `ChartDimension::D3`。相机请求保留在候选状态，活动层由窗口在帧首统一提交。发布后再通知视野变化。`const QChartAbstractCamera* sceneCamera() const final` 为场景提供同一相机。基类授予本类友元访问权，三个模式方法转发给网格，派生类只能使用公开配置接口。
 
 ## 6. 核心运行机制
 

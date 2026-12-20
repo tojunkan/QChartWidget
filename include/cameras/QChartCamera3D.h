@@ -3,6 +3,9 @@
 #define QCHARTCAMERA3D_H
 
 #include "QChartAbstractCamera.h"
+#include <functional>
+#include "CameraConfiguration.h"
+#include "ConfigurationState.h"
 #include "QChartProjection3D.h"
 #include "QChartMath.h"
 #include <QVector3D>
@@ -62,25 +65,25 @@ public:
     explicit QChartCamera3D(QObject* parent = nullptr);
 
     // ---- 数据锚点 (ViewCube) ----
-    QCube viewCube() const { return m_viewCube; }
+    QCube viewCube() const { return m_config.current.viewCube.value(); }
     void setViewCube(const QCube& box);
-    QVector3D viewCubeCenter() const { return (m_viewCube.min + m_viewCube.max) * 0.5f; }
+    QVector3D viewCubeCenter() const { return (viewCube().min + viewCube().max) * 0.5f; }
     void setViewCubeCenter(const QVector3D& c);
-    QVector3D viewCubeSize() const { return m_viewCube.max - m_viewCube.min; }
+    QVector3D viewCubeSize() const { return m_config.current.viewCube.value().max - m_config.current.viewCube.value().min; }
     void setViewCubeSize(const QVector3D& s);
 
     // ---- 姿态 (Yaw/Pitch/Roll) ----
-    qreal yaw() const { return m_yaw; }
+    qreal yaw() const { return m_config.current.yaw; }
     void setYaw(qreal deg);
-    qreal pitch() const { return m_pitch; }
+    qreal pitch() const { return m_config.current.pitch; }
     void setPitch(qreal deg);         // 4d：直接传入超范围值同样钳制到 ±89°（与 orbit 一致）
-    qreal roll() const { return m_roll; }
+    qreal roll() const { return m_config.current.roll; }
     void setRoll(qreal deg);          // 新增
 
     // ---- 镜头参数 ----
-    qreal fov() const { return m_fov; }          // 主视野角（垂直方向基准）
+    qreal fov() const { return m_config.current.fov; }          // 主视野角（垂直方向基准）
     void setFov(qreal deg);                      // (1°, 179°]
-    qreal distance() const { return m_distance; }
+    qreal distance() const { return m_config.current.distance; }
     void setDistance(qreal d);                   // 直接设置站位距离
 
     // ---- 近/远裁面（用户可覆盖） ----
@@ -91,16 +94,16 @@ public:
     //     + emit viewChanged（无条件发射，保持既有语义）。
     //   · fitCameraConfig()：fit 收尾复用 applyAutoNearFar()（数值与 resetNearFar 完全一致），
     //     是否覆盖由 override 保护策略决定；信号合并为收尾一次 viewChanged（不产生双份发射）。
-    qreal nearPlane() const { return m_near; }
+    qreal nearPlane() const { return m_config.current.nearPlane; }
     void setNearPlane(qreal val);                // 用户显式设置 → 打开 override 保护（见下）
-    qreal farPlane() const { return m_far; }
+    qreal farPlane() const { return m_config.current.farPlane; }
     void setFarPlane(qreal val);                 // 用户显式设置 → 打开 override 保护（见下）
     /// 恢复为自动内切值 (distance ± r) 并清除用户 override
     void resetNearFar();
 
     // ---- 投影模式 ----
     enum class ProjectionMode { Perspective, Orthographic };
-    ProjectionMode projectionMode() const { return m_projectionMode; }
+    ProjectionMode projectionMode() const { return (m_config.current.orthographic ? ProjectionMode::Orthographic : ProjectionMode::Perspective); }
     void setProjectionMode(ProjectionMode m);
 
     // ---- 自动适配开关 ----
@@ -109,8 +112,11 @@ public:
     ///    / 投影设置 setProjection3D）会按掩码自动解算镜头（distance/fov/near/far）并跟随数据锚点。
     ///  false：上述路径**完全不触碰相机**（viewCube 与镜头参数一并保持），保留用户手调参数；
     ///    开关再次打开后于下一次触发（或显式调用 fitWorld/fitCameraConfig）生效。
-    bool autoFit() const { return m_autoFit; }
-    void setAutoFit(bool on) { m_autoFit = on; }
+    bool autoFit() const { return m_config.current.autoFit; }
+    void setAutoFit(bool on) {
+        if (m_admit && !m_admit()) return;
+        editable().autoFit = on;
+    }
 
     // ---- 基类接口实现 ----
     QMatrix4x4 viewMatrix() const override;
@@ -126,7 +132,7 @@ public:
 
     /// 4d：用户是否显式覆盖过 near/far（setNearPlane/setFarPlane 置位；resetNearFar/被 fit 接管时清除）。
     /// fit 的保护策略：override==true 且本次未显式指定 FixedNear/FixedFar ⇒ fit 不覆盖 near/far。
-    bool isNearFarOverridden() const { return m_nearFarOverride; }
+    bool isNearFarOverridden() const { return m_config.current.overridePlanes; }
 
     // ---- 交互快捷操作 ----
     void orbit(qreal deltaYawDeg, qreal deltaPitchDeg);   // 旋转视角
@@ -138,32 +144,48 @@ public:
     QVector3D lookAt() const { return viewCubeCenter(); }
     QVector3D up() const;         // 由姿态派生
 
+
+    CameraConfiguration configuration() const { return m_config.current; }
+    CameraConfiguration pendingConfiguration() const {
+        auto result = m_admit ? m_config.pending : m_config.current;
+        result.transformValid = false;
+        return result;
+    }
+
 private:
-    // ---- 内部辅助 ----
-    qreal radius() const { return m_radius; }          // 缓存值
-    void updateCachedRadius();                         // viewCube 变化时调用
-    void frame(QVector3D& outForward, QVector3D& outUp, QVector3D& outRight) const;
-    bool applyAutoNearFar();    // 4d：内切 near/far 的唯一实现（只写值；语义见 public 段说明）
+    friend class QChartLayer3D;
+    friend class QChartWidget3D;
+    ConfigurationState<CameraConfiguration> m_config;
+    std::function<bool()> m_admit;
+    CameraConfiguration& editable() { return m_admit ? m_config.pending : m_config.current; }
 
-    // ---- 核心状态 ----
-    QCube m_viewCube{ QVector3D(0,0,0), QVector3D(10,10,10) };
-    qreal m_yaw = 45.0;
-    qreal m_pitch = 30.0;
-    qreal m_roll = 0.0;
-    qreal m_distance = 24.14;     // 默认 45° fov 下的保守距离（将被构造函数重算）
-    qreal m_fov = 45.0;           // 主视野角（垂直方向基准）
-    qreal m_near = 0.01;
-    qreal m_far = 100.0;
-    bool m_nearFarOverride = false;
-    ProjectionMode m_projectionMode = ProjectionMode::Perspective;
-
-    // ---- 缓存 ----
-    qreal m_radius = 5.0;         // viewCube 半对角线
-
-    // ---- 策略 ----
-    bool m_autoFit = true;
+    // Pure reads and edits on an explicit value. Commit bypasses request admission.
+    static void computeSetViewCube(CameraConfiguration& state, bool& notify, const QCube& box);
+    static void computeSetViewCubeCenter(CameraConfiguration& state, bool& notify, const QVector3D& c);
+    static void computeSetViewCubeSize(CameraConfiguration& state, bool& notify, const QVector3D& s);
+    static void computeSetYaw(CameraConfiguration& state, bool& notify, qreal deg);
+    static void computeSetPitch(CameraConfiguration& state, bool& notify, qreal deg);
+    static void computeSetRoll(CameraConfiguration& state, bool& notify, qreal deg);
+    static void computeSetFov(CameraConfiguration& state, bool& notify, qreal deg);
+    static void computeSetDistance(CameraConfiguration& state, bool& notify, qreal d);
+    static void computeSetNearPlane(CameraConfiguration& state, bool& notify, qreal val);
+    static void computeSetFarPlane(CameraConfiguration& state, bool& notify, qreal val);
+    static bool computeApplyAutoNearFar(CameraConfiguration& state);
+    static void computeResetNearFar(CameraConfiguration& state, bool& notify);
+    static void computeSetProjectionMode(CameraConfiguration& state, bool& notify, ProjectionMode m);
+    static void computeUpdateCachedRadius(CameraConfiguration& state);
+    static void computeFrame(const CameraConfiguration& state, QVector3D& outForward, QVector3D& outUp, QVector3D& outRight);
+    static QVector3D computePosition(const CameraConfiguration& state);
+    static QVector3D computeUp(const CameraConfiguration& state);
+    static QMatrix4x4 computeViewMatrix(const CameraConfiguration& state);
+    static QMatrix4x4 computeProjectionMatrix(const CameraConfiguration& state, qreal aspect);
+    static QMatrix4x4 computeViewProjectionMatrix(const CameraConfiguration& state, qreal aspect);
+    static QChartProjectedPoint computeProject(const CameraConfiguration& state, const QVector3D& cart, const QRectF& plotArea);
+    static Ray computeUnproject(const CameraConfiguration& state, const QPointF& pixel, const QRectF& plotArea);
+    static bool computeFitCameraConfig(CameraConfiguration& state, bool& notify, const QRectF& plotArea, FitConstraints constraints);
+    static void computeOrbit(CameraConfiguration& state, bool& notify, qreal deltaYawDeg, qreal deltaPitchDeg);
+    static void computeDolly(CameraConfiguration& state, bool& notify, qreal factor);
+    static void computePanViewCube(CameraConfiguration& state, bool& notify, qreal dxcart, qreal dycart);
 };
-
 Q_DECLARE_OPERATORS_FOR_FLAGS(FitConstraints)
-
-#endif // QCHARTCAMERA3D_H
+#endif

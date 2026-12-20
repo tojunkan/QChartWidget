@@ -51,7 +51,8 @@ void TestSupportDataProbe::probeRenderer()
     widget.resize(200, 200);
     auto* layer = new QChartLayer(&widget);
     widget.setLayer(layer);
-    WidgetAccess::relayout(widget);
+    widget.show();
+    QTRY_COMPARE(widget.layer(), layer);
     QLineSeries line;
     line.setPoints({{1, 1, 0}, {8, 8, 0}});
     QVERIFY(layer->addSeries(&line));

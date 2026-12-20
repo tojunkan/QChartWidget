@@ -6,8 +6,8 @@
 QChartLayer3D::QChartLayer3D(QChartWidget3D* parent)
     : QChartAbstractLayer(ChartDimension::D3, parent)
 {
-    connect(&m_camera, &QChartAbstractCamera::viewChanged, parameters(), &QChartParameters::viewChanged);
-    connect(&m_camera, &QChartAbstractCamera::viewChanged, this, &QChartAbstractLayer::invalidated);
+    m_camera.m_admit = [this] { return requestChange(); };
+    m_camera.m_config.pending = m_camera.configuration();
 }
 
 void QChartLayer3D::setGridMode(GridMode mode) { m_grid->setMode(mode); }
@@ -18,7 +18,7 @@ void QChartLayer3D::setViewCube(const QCube& view)
 {
     if (!view.isValid()) return;
     m_camera.setViewCube(view);
-    if (m_camera.autoFit()) {
+    if (m_camera.pendingConfiguration().autoFit) {
         const auto* widget = qobject_cast<const QChartWidget3D*>(parent());
         m_camera.fitToPlotArea(widget ? widget->plotArea() : QRectF());
     } else {
@@ -28,8 +28,7 @@ void QChartLayer3D::setViewCube(const QCube& view)
 
 QCube QChartLayer3D::dataBounds() const
 {
-    const auto* mapping = dynamic_cast<const QChartProjection3D*>(projection());
-    return mapping ? mapping->computeDataBounds(viewCube()) : QCube();
+    return numericCube();
 }
 
 bool QChartLayer3D::fitToNumericBounds(const QCube& bounds)

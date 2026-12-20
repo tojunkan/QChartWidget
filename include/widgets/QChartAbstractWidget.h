@@ -9,7 +9,8 @@
 #include <memory>
 
 #include "ChartDimension.h"
-#include "QChartParameters.h"
+#include "ConfigurationTrace.h"
+namespace s2 { struct ConfigurationAccess; }
 #include <functional>
 namespace qchart_test { struct WidgetAccess; }
 class QChartAbstractLayer;
@@ -37,31 +38,45 @@ public:
     };
 
     ~QChartAbstractWidget() override;
-    virtual const QChartAbstractProjection* projection() const = 0;
+    const QChartAbstractProjection* projection() const { return m_config.current.projection.mapping.get(); }
 
     void setRenderBackend(RenderBackend backend);
     RenderBackend renderBackend() const { return m_renderBackend; }
     ChartDimension dimension() const { return m_dimension; }
-    const QChartParameters* parameters() const { return &m_parameters; }
+    ChartConfiguration configuration() const { return m_current; }
+    WidgetConfiguration pendingConfiguration() const {
+        auto pending = m_config.pending;
+        pending.layout.plotArea.reset();
+        return pending;
+    }
     void setLayer(QChartAbstractLayer* layer);
     void unsetLayer();
     QChartAbstractLayer* layer() const;
-    QRectF plotArea() const { return m_plotArea; }
+    QRectF plotArea() const { return m_config.current.layout.plotArea.value_or(QRectF{}); }
 
     void setInteractionEnabled(bool on);
     bool isInteractionEnabled() const { return m_interactionEnabled; }
 
     void setMargins(qreal left, qreal top, qreal right, qreal bottom);
-    qreal marginLeft() const { return m_marginLeft; }
-    qreal marginTop() const { return m_marginTop; }
-    qreal marginRight() const { return m_marginRight; }
-    qreal marginBottom() const { return m_marginBottom; }
+    qreal marginLeft() const { return m_config.current.layout.margins.left(); }
+    qreal marginTop() const { return m_config.current.layout.margins.top(); }
+    qreal marginRight() const { return m_config.current.layout.margins.right(); }
+    qreal marginBottom() const { return m_config.current.layout.margins.bottom(); }
 
 signals:
+    void dataBoundsChanged();
+    void viewChanged();
+    void extensionChanged(std::type_index block);
     void plotAreaChanged(const QRectF& newPlotArea);
     void projectionChanged(const QChartAbstractProjection* newProjection);
 
 protected:
+    template<class T> const T* configuration() const { return m_config.current.extensions.get<T>(); }
+    template<class T, class Edit> void updateConfiguration(Edit edit) {
+        if (!canEdit()) return;
+        m_config.pending.extensions.update<T>(edit, m_changedBlocks);
+        reserve();
+    }
     void scheduleRepaint();
     virtual void drawExternalContent(QPainter& painter);
     virtual QColor sceneBackgroundColor() const { return Qt::white; }
@@ -77,9 +92,8 @@ private:
     friend struct qchart_test::WidgetAccess;
 
     explicit QChartAbstractWidget(ChartDimension dimension, QWidget* parent = nullptr);
-    void relayout();
     bool structureLocked() const;
-    virtual void onPlotAreaChanged(const QRectF& newPlotArea) = 0;
+    virtual void resolveCamera(CameraConfiguration& camera, const QRectF& newPlotArea, bool fit) = 0;
 
     virtual bool acceptsLayer(QChartAbstractLayer*) const = 0;
     virtual void endInteraction() = 0;
@@ -96,14 +110,9 @@ private:
     void renderLayersGL(QPaintDevice* device);
 
     QPointer<QChartAbstractLayer> m_layer;
-    QRectF m_plotArea;
     bool m_layoutDirty = true;
     bool m_interactionEnabled = true;
 
-    qreal m_marginLeft   = 20.0;
-    qreal m_marginTop    = 20.0;
-    qreal m_marginRight  = 20.0;
-    qreal m_marginBottom = 20.0;
 
     std::unique_ptr<QPainterChartRenderer> m_cpuRenderer;
     std::unique_ptr<QOpenGLChartRenderer> m_glRenderer;
@@ -112,18 +121,38 @@ private:
     RenderBackend m_renderBackend = RenderBackend::QPainter;
 
     const ChartDimension m_dimension;
-    QChartParameters m_parameters{this};
+    friend class QChartAbstractLayer;
+    friend struct s2::ConfigurationAccess;
+    using Phase = chart_config::Phase;
+    using Event = chart_config::Event;
+    Phase m_phase = Phase::I1;
+    ChartConfiguration m_current;
+    ConfigurationState<WidgetConfiguration> m_config;
+    QPointer<QChartAbstractLayer> m_target;
+    QVector<std::type_index> m_changedBlocks;
+    chart_config::Delta m_delta;
+    bool m_published = false;
+    bool canEdit() const { return m_phase != Phase::C0; }
+    void reserve();
+    void transition(Phase phase);
+    void commit();
+    void attach(QChartAbstractLayer* target);
+    void replaceProjection(std::shared_ptr<const QChartAbstractProjection> next);
+    QPointer<QObject> m_observer;
+    std::function<void(chart_config::Sample)> m_trace;
+    void trace(Event, const QChartAbstractSeries* = nullptr, QRectF input = {});
+    void observeConfigurationForTest(QObject* context, std::function<void(chart_config::Sample)> cb)
+    { m_observer = context; m_trace = std::move(cb); }
+    Phase configurationPhaseForTest() const { return m_phase; }
+    bool tryFrameForTest() { return runFrame(this, false); }
     QList<QMetaObject::Connection> m_bindings;
     quint64 m_attachmentId = 0;
     bool validateBinding();
     bool m_inFrame = false;
     bool m_repaintQueued = false;
-    void runFrame(QPaintDevice* device, bool gl);
+    bool runFrame(QPaintDevice* device, bool gl);
     void paintContents();
-    bool m_fitPending = false;
     void detach();
-    void notifyBindingChanged(QChartAbstractLayer* previous);
-    bool replaceProjection(const QChartAbstractProjection* projection);
 
     void paintEvent(QPaintEvent*) override final;
     void resizeEvent(QResizeEvent*) override final;

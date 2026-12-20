@@ -33,11 +33,12 @@ void TestGlHostLifecycle::projectionReplacedWithPendingGLFrame()
     host->update();
 
     c.widget.setProjection(std::make_unique<QPolarProjection>());
+    publish(c.widget);
     auto* expected = c.widget.projection();
     processEvents(100);
     QVERIFY(c.layer->projection() == expected);
-    QVERIFY(c.widget.parameters()->projection() == expected);
-    QVERIFY(c.layer->parameters()->projection() == expected);
+    QVERIFY(c.widget.projection() == expected);
+    QVERIFY(c.layer->projection() == expected);
     QVERIFY(!host->grabFramebuffer().isNull());
 }
 

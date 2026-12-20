@@ -36,6 +36,7 @@ void TestGridSeries::waitsForProjection()
 
     widget.setLayer(layer);
     widget.setViewRect(QRectF(0, 0, 10, 10));
+    publish(widget);
     layer->setGridVisible(true);
     QVERIFY(!grid->snapshot().prims.isEmpty());
 }
@@ -71,6 +72,7 @@ void TestGridSeries::faceLineMidpoints()
     Chart3D c;
     QVERIFY(c.attach());
     c.widget.setViewCube(QCube(QVector3D(-2, -2, -2), QVector3D(6, 6, 6)));
+    publish(c.widget);
     auto* grid = qchart_test::LayerAccess::grid(*c.layer);
     c.layer->setGridMode(QChartLayer3D::GridMode::FaceLine);
     c.layer->setGridVisible(true);
@@ -99,6 +101,7 @@ void TestGridSeries::boxFallback()
     widget.setProjection3D(std::make_unique<NonIdentityCartesian3D>());
     widget.setLayer(layer);
     widget.setViewCube(QCube(QVector3D(-2, -2, -2), QVector3D(6, 6, 6)));
+    publish(widget);
     auto* grid = qchart_test::LayerAccess::grid(*layer);
     layer->setGridMode(QChartLayer3D::GridMode::Box);
     layer->setGridVisible(true);
@@ -125,6 +128,7 @@ void TestGridSeries::latticeCount()
     Chart3D c;
     QVERIFY(c.attach());
     c.widget.setViewCube(QCube(QVector3D(0, 0, 0), QVector3D(10, 10, 10)));
+    publish(c.widget);
     auto* grid = qchart_test::LayerAccess::grid(*c.layer);
     c.layer->setGridMode(QChartLayer3D::GridMode::Lattice);
     c.layer->setGridTickRule([](qreal lo, qreal hi, int dimension) {

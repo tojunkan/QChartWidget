@@ -1,4 +1,4 @@
-// Test/unit/main.cpp —— S1 lifecycle test entry.
+// Test/unit/main.cpp — drawing core contract tests.
 // Supports -test <ClassName> for per-class execution; CPU classes run before GL.
 #include <QtTest>
 #include <QApplication>
@@ -8,6 +8,11 @@
 #include <memory>
 
 #include "lifecycle/test_widget_lifecycle.h"
+#include "configuration/test_configuration_read.h"
+#include "configuration/test_configuration_requests.h"
+#include "configuration/test_configuration_commit.h"
+#include "configuration/test_configuration_changes.h"
+#include "configuration/test_configuration_extensions.h"
 #include "lifecycle/test_object_teardown.h"
 #include "lifecycle/test_gl_host_lifecycle.h"
 #include "test_grid_series.h"
@@ -49,6 +54,11 @@ int main(int argc, char* argv[])
 
     run(new TestWidgetLifecycle, "TestWidgetLifecycle");
     run(new TestObjectTeardown, "TestObjectTeardown");
+    run(new TestConfigurationRead, "TestConfigurationRead");
+    run(new TestConfigurationRequests, "TestConfigurationRequests");
+    run(new TestConfigurationCommit, "TestConfigurationCommit");
+    run(new TestConfigurationChanges, "TestConfigurationChanges");
+    run(new TestConfigurationExtensions, "TestConfigurationExtensions");
     run(new TestGridSeries, "TestGridSeries");
     run(new TestSupportDataProbe, "TestSupportDataProbe");
     run(new TestSupportGL, "TestSupportGL");

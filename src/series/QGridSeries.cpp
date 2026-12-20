@@ -1,5 +1,5 @@
 #include "QGridSeries.h"
-#include "QChartParameters.h"
+#include "QChartAbstractLayer.h"
 #include "QChartAbstractProjection.h"
 
 #include <QDebug>
@@ -103,15 +103,15 @@ void appendLine(QVector<QChartPrimitive>& out, const QVector3D& a, const QVector
 
 } // namespace
 
-QGridSeries::QGridSeries(const QChartParameters* parameters)
+QGridSeries::QGridSeries(const QChartAbstractLayer* owner)
     : QChartAbstractSeries(QStringLiteral("grid"), nullptr),
-      m_parameters(parameters)
+      m_owner(owner)
 {
     m_themeColor = QColor("#DCDCDC");
-    if (m_parameters) {
-        auto* parameters = const_cast<QChartParameters*>(m_parameters);
-        connect(parameters, &QChartParameters::dataBoundsChanged, this, [this] { invalidate(); });
-        connect(parameters, &QChartParameters::projectionChanged, this, [this] {
+    if (m_owner) {
+        auto* owner = const_cast<QChartAbstractLayer*>(m_owner);
+        connect(owner, &QChartAbstractLayer::dataBoundsChanged, this, [this] { invalidate(); });
+        connect(owner, &QChartAbstractLayer::projectionChanged, this, [this] {
             m_boxWarningEmitted = false;
             invalidate();
         });
@@ -131,7 +131,7 @@ QGridSeries::Mode QGridSeries::effectiveMode() const
 {
     if (m_mode != Mode::Box)
         return m_mode;
-    const auto* projection = m_parameters ? m_parameters->projection() : nullptr;
+    const auto* projection = m_owner ? m_owner->projection() : nullptr;
     return projection && projection->isIdentityMapping() ? Mode::Box : Mode::FaceLine;
 }
 
@@ -166,10 +166,10 @@ void QGridSeries::collectPrimitives(QChartSegment& seg) const
 QVector<QChartPrimitive> QGridSeries::buildPrimitives(bool reportBoxFallback) const
 {
     QVector<QChartPrimitive> out;
-    if (!m_parameters)
+    if (!m_owner)
         return out;
 
-    const auto* projection = m_parameters->projection();
+    const auto* projection = m_owner->projection();
     if (!projection)
         return out;
 
@@ -178,8 +178,8 @@ QVector<QChartPrimitive> QGridSeries::buildPrimitives(bool reportBoxFallback) co
         appendLine(out, a, b, lineColor, m_lineWidth);
     };
 
-    if (m_parameters->dimension() == ChartDimension::D2) {
-        const QRectF bounds = m_parameters->dataBounds();
+    if (m_owner->dimension() == ChartDimension::D2) {
+        const QRectF bounds = m_owner->numericRect();
         if (!finiteRect(bounds))
             return out;
         const qreal u0 = bounds.left();
@@ -195,7 +195,7 @@ QVector<QChartPrimitive> QGridSeries::buildPrimitives(bool reportBoxFallback) co
         return out;
     }
 
-    const QCube box = m_parameters->dataBounds3D();
+    const QCube box = m_owner->numericCube();
     if (!finiteCube(box))
         return out;
     const qreal u0 = box.min.x();

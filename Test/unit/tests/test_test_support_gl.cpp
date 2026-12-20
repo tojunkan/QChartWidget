@@ -164,9 +164,9 @@ void TestSupportGL::hostLayout()
 
     const auto old = host->geometry();
     chart.setMargins(40, 32, 20, 20);
-    WidgetAccess::relayout(chart);
-    QVERIFY(chart.plotArea().toRect() != old);
+    QCOMPARE(chart.plotArea().toRect(), old);
     QCOMPARE(host->geometry(), old);
+    QTRY_VERIFY(chart.plotArea().toRect() != old);
     QTRY_COMPARE(host->geometry(), chart.plotArea().toRect());
 
     layout->resetCounters();

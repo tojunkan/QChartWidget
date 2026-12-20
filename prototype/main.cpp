@@ -102,6 +102,7 @@ int main(int argc, char** argv)
     globe.resize(400, 400);
     auto* flat = new QChartLayer(&map);
     auto* sphere = new QChartLayer3D(&globe);
+    flat->camera()->setFitMode(ViewRectFitMode::Stretch);
     map.setLayer(flat);
     globe.setLayer(sphere);
     map.show();
@@ -153,6 +154,7 @@ int main(int argc, char** argv)
     CHECK(map.layer() == flat);
     map.setProjection(std::make_unique<QPolarProjection>());
     map.setLayer(polar);
+    settle();
     CHECK(map.layer() == polar && !flat->projection());
     const auto* accepted = map.projection();
     map.setProjection(std::make_unique<QCartesianProjection>());
@@ -160,6 +162,7 @@ int main(int argc, char** argv)
     map.unsetLayer();
     map.setProjection(std::make_unique<QCartesianProjection>());
     map.setLayer(flat);
+    settle();
     CHECK(map.viewRect() == view);
 
     flat->removeSeries(&coast);

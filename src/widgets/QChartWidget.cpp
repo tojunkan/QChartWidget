@@ -14,10 +14,10 @@ QChartWidget::QChartWidget(QWidget* parent)
     : QChartAbstractWidget(ChartDimension::D2, parent)
 {
 
-    m_projection = std::make_unique<QCartesianProjection>();
+
 }
 
-QChartWidget::~QChartWidget() { unsetLayer(); }
+QChartWidget::~QChartWidget() { detach(); }
 
 bool QChartWidget::acceptsLayer(QChartAbstractLayer* candidate) const
 {
@@ -31,10 +31,7 @@ QChartLayer* QChartWidget::layer2D() const
 
 void QChartWidget::setProjection(std::unique_ptr<QChartProjection> proj)
 {
-    if (!replaceProjection(proj.get())) return;
-    m_projection = std::move(proj);
-    scheduleRepaint();
-    emit projectionChanged(m_projection.get());
+    replaceProjection(std::move(proj));
 }
 
 QRectF QChartWidget::dataBounds() const
@@ -49,7 +46,7 @@ QRectF QChartWidget::viewRect() const
 
 void QChartWidget::setViewRect(const QRectF& r)
 {
-    if (auto* l = layer2D()) l->setViewRect(r);
+    if (auto* l = dynamic_cast<QChartLayer*>(m_target.data())) l->setViewRect(r);
 }
 
 void QChartWidget::panViewCartesian(qreal dx, qreal dy)
@@ -126,8 +123,11 @@ QPointF QChartWidget::pixelToCartesian(const QPointF& pixel) const
     return QPointF(qQNaN(), qQNaN());
 }
 
-void QChartWidget::onPlotAreaChanged(const QRectF& newPlotArea)
+void QChartWidget::resolveCamera(CameraConfiguration& camera, const QRectF& newPlotArea, bool fit)
 {
-    if (QChartLayer* l = layer2D())
-        l->camera()->fitToPlotArea(newPlotArea);
+    bool notify = false;
+    if (fit) QChartCamera::computeFitToPlotArea(camera, notify, newPlotArea);
+    camera.view = QChartCamera::computeViewMatrix(camera);
+    camera.projection = QChartCamera::computeProjectionMatrix(camera, newPlotArea.width() / newPlotArea.height());
+    camera.transformValid = true;
 }

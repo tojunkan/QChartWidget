@@ -38,9 +38,8 @@ QChartWidget* makeScatter(QWidget& parent)
 
 | 签名 | 含义 |
 |---|---|
-| `QRectF dataBounds() const` | 从当前 View 矩形按投影反算 Numeric 包围范围，供标尺或网格读取。它不扫描系列求极值。无层时为空矩形 |
+| `QRectF dataBounds() const` | 读取已发布的 Numeric 包围范围，供标尺或网格读取。它不扫描系列求极值。无层时为空矩形 |
 | `QRectF viewRect() const` | 相机当前观察的 Cartesian 矩形，适合保存视图书签。无层时为空矩形 |
-| `const QChartAbstractProjection* projection() const override final` | 借用当前投影，供映射检查。更换后重新查询 |
 
 矩形的 `left()/right()` 表示 X 范围，`top()/bottom()` 是 Y 的两个数值端点。不要据此推断屏幕 Y 轴正方向。非线性映射的包围矩形往返可能扩大范围。保存和恢复视图书签时使用 `viewRect()`。
 
@@ -50,7 +49,7 @@ QChartWidget* makeScatter(QWidget& parent)
 |---|---|
 | `explicit QChartWidget(QWidget* parent = nullptr)` | 创建 D2 容器，建立默认 `QCartesianProjection`。挂接前可先配置投影 |
 | `~QChartWidget() override` | 在二维投影和交互成员释放前解除活动关系 |
-| `void setProjection(std::unique_ptr<QChartProjection> proj)` | 交出投影所有权，例如传入 `std::make_unique<QPolarProjection>()`。空对象、帧内替换、活动层不接受或反算范围无效时保留原投影。按值传入的候选即使被拒绝也不会退回。成功时保留相机窗口，安排重绘并发出 `projectionChanged` |
+| `void setProjection(std::unique_ptr<QChartProjection> proj)` | 交出投影所有权，例如传入 `std::make_unique<QPolarProjection>()`。空对象、提交计算期间或与候选层不兼容时拒绝，候选不退回。合法请求写入 Pending，发布后若映射改变则发出 `projectionChanged`。反算失败仅使范围不可用 |
 | `void setViewRect(const QRectF& r)` | 恢复有限且宽高为正的 Cartesian 窗口，变化后参数入口通知依赖者重新读取范围。无层时不保存待用窗口 |
 | `void panViewCartesian(qreal dx, qreal dy)` | 以空间单位平移观察窗口，保留尺寸。拖动画面时注意内容移动方向与观察窗口相反 |
 | `void zoomViewCartesian(qreal cx, qreal cy, qreal factorX, qreal factorY)` | 围绕固定空间锚点分别乘以宽高系数。1 保持原尺寸，小于 1 放大内容。任一系数非正时不缩放 |
@@ -101,7 +100,7 @@ protected:
 
 ### 私有状态
 
-- `std::unique_ptr<QChartProjection> m_projection` 持有二维投影。只有基类验证替换成功后才移动所有权。
+- 从基类 Current 读取二维投影，旧快照可延长旧映射寿命。
 - `bool m_panning = false` 与 `QPointF m_lastPixel` 保存左键拖动状态和最近一次父控件逻辑坐标。结束后不再使用旧位置。
 
 ### 内部函数
@@ -110,7 +109,7 @@ protected:
 |---|---|
 | `QChartLayer* layer2D() const` | 从活动层取得二维接口，失败返回空。公共代码通过 `layer()` 查询，或保留自己创建的层指针 |
 | `bool acceptsLayer(QChartAbstractLayer*) const override final` | 核对候选能转换为 QChartLayer，维度相等仍需此项检查 |
-| `void onPlotAreaChanged(const QRectF& newPlotArea) override final` | 由基类在绘图区改变或首次挂接适配时调用相机的 `fitToPlotArea()` |
+| `void resolveCamera(CameraConfiguration& camera, const QRectF& newPlotArea, bool fit) override final` | 直接在候选相机值表上计算矩阵，fit 为真时先执行 `computeFitToPlotArea()` |
 | `void endInteraction() override final` | 在切层、解绑或关闭交互时撤销平移状态，不依赖释放事件 |
 
 ## 6. 核心运行机制
@@ -119,7 +118,7 @@ protected:
 
 **缩放。** 指针位置先由相机反投影至 View 空间，再围绕该点改变窗口。相机变化通知层参数与窗口参数。只有依赖该范围的内容需要重建，普通折线可以沿用 Numeric 快照。
 
-**切换。** 更换投影后从同一 View 反算新的 Numeric 范围。切换活动层则改用另一台相机。窗口级标尺订阅 `parameters()`，固定属于某层的辅助线订阅该层参数。
+**切换。** 更换投影后从同一 View 反算新的 Numeric 范围。切换活动层则改用另一台相机。窗口级标尺在窗口通知后读 `configuration()`，固定辅助线读取所属层快照。
 
 ## 7. 相关类与参考文档
 

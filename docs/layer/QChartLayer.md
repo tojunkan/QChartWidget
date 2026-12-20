@@ -59,7 +59,7 @@ QChartWidget* makeWaveform(QWidget& parent)
 
 ## 4. 扩展接口 · 开发者
 
-本类不新增 protected 字段或虚函数。可使用 `camera()`、`parameters()` 及基类注册接口组合内容，覆写 `acceptsProjection()` 限制映射。构造时可以配置相机，但要等挂接成功后再进行依赖投影的取景。
+本类不新增 protected 字段或虚函数。可使用 `camera()`、`configuration()` 及基类注册接口组合内容，覆写 `acceptsProjection()` 限制映射。构造时可以配置相机，但要等挂接成功后再进行依赖投影的取景。
 
 **极坐标方向图。** 开发者把角度和半径组织成折线，并负责恢复被调用方清空的内部成员。下面用弱引用处理曲线被提前删除的情形。
 
@@ -104,7 +104,7 @@ private:
 
 **私有状态。** `QChartCamera m_camera` 是值成员，初始适配策略为 `ViewRectFitMode::Preserve`。它持有观察矩形。层借用窗口的投影，查询范围时即时组合二者，无需维护另一份可写范围。
 
-**内部操作。** 构造时向基类传入 `ChartDimension::D2`，将相机 `viewChanged` 分别接至层参数的 `viewChanged` 和层的 `invalidated`。前者通知依赖视窗的内容，后者使活动窗口有机会提交新帧。`const QChartAbstractCamera* sceneCamera() const final` 仅供基类收集时借用同一相机，派生类不能替换此入口。
+**内部操作。** 构造时向基类传入 `ChartDimension::D2`，相机请求保留在候选状态，活动层由窗口在帧首统一提交。发布后再通知视野变化。`const QChartAbstractCamera* sceneCamera() const final` 仅供基类收集时借用同一相机，派生类不能替换此入口。
 
 ## 6. 核心运行机制
 

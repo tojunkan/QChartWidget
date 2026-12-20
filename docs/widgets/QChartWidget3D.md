@@ -40,9 +40,9 @@ QChartWidget3D* makeCloud(QWidget& parent)
 |---|---|
 | `QChartLayer3D* layer3D() const` | 取得当前层以设置网格或注册内容。无活动层返回空指针 |
 | `QChartCamera3D* camera3D()`、`const QChartCamera3D* camera3D() const` | 借用层内相机以配置镜头。无层返回空，切层后重新查询 |
-| `const QChartProjection3D* projection3D() const`、`const QChartAbstractProjection* projection() const override final` | 读取同一投影的三维或通用接口，替换后旧地址失效 |
+| `const QChartProjection3D* projection3D() const` | 读取同一投影的三维或通用接口，替换后重新查询 |
 | `QCube viewCube() const` | 保存相机的世界视野盒。无层返回无效盒，盒本身不包含姿态 |
-| `QCube dataBounds3D() const` | 从视野盒按当前投影反算 Numeric 包围盒。无层返回无效盒，不扫描点云 |
+| `QCube dataBounds3D() const` | 读取已发布的 Numeric 包围盒。无层返回无效盒，不扫描点云 |
 | `QPointF worldToPixel(const QVector3D& w) const` | 输入已经过 Projection 的世界点。返回父控件逻辑像素，无相机返回两个 NaN。应等待有效绘图区，结果不能判定遮挡 |
 
 ### 创建、配置与释放
@@ -51,7 +51,7 @@ QChartWidget3D* makeCloud(QWidget& parent)
 |---|---|
 | `explicit QChartWidget3D(QWidget* parent = nullptr)` | 创建 D3 容器与 `QCartesianProjection3D`，可先配置投影再挂层 |
 | `~QChartWidget3D() override` | 在三维投影释放前解除活动关系 |
-| `void setProjection3D(std::unique_ptr<QChartProjection3D> proj)` | 交出候选所有权。空对象、帧内替换、活动层不接受或反算范围无效时保留原投影，候选不退回。成功后安排重绘并发出 `projectionChanged` |
+| `void setProjection3D(std::unique_ptr<QChartProjection3D> proj)` | 交出候选所有权。空对象、提交计算期间或与候选层不兼容时拒绝，候选不退回。合法请求写入 Pending，发布后若映射改变则发出 `projectionChanged`。反算失败仅使范围不可用 |
 | `void setViewCube(const QCube& box)` | 将有效世界视野盒交给活动层。自动适配时按绘图区取景，手动时重设近远裁剪面。无层或盒无效时忽略 |
 
 以下静态函数仅计算增量，适用于外部控制器。
@@ -94,7 +94,7 @@ protected:
 
 | 成员 | 写入和使用 |
 |---|---|
-| `std::unique_ptr<QChartProjection3D> m_projection3D` | 构造时建立，替换通过基类检查后接管新对象 |
+| 映射来源 | 从基类 Current 读取三维投影，旧快照可延长旧映射寿命 |
 | `Drag3D m_drag3D = Drag3D::None`、`QPointF m_lastPixel` | 按下时选择 Orbit 或 Pan，移动时计算逻辑像素增量，释放或中止时回到 None |
 | `m_plotAreaFitCount`、`m_plotAreaFitChangeCount`、`m_interactionFitCount` | 三个从零开始的 int，分别统计布局适配尝试、实际改变及滚轮触发的镜头适配。友元 `qchart_test::WidgetAccess` 可读写测试计数，不参与业务决策 |
 
@@ -102,7 +102,7 @@ protected:
 
 - `bool acceptsLayer(QChartAbstractLayer*) const override final` 核对 QChartLayer3D 接口，基类另查归属和投影兼容。
 - `void endInteraction() override final` 清除拖动模式，避免新层沿用上次按下的位置。
-- `void onPlotAreaChanged(const QRectF& newPlotArea) override final` 在已有相机且开启自动适配时，读取已提交的 `plotArea()` 并按 `FitConstraint::FixedFov` 调用 `fitCameraConfig()`。
+- `void resolveCamera(CameraConfiguration& camera, const QRectF& newPlotArea, bool fit) override final` 按候选绘图区计算矩阵。fit 和 autoFit 同时为真时先按 `FitConstraint::FixedFov` 调用 `computeFitCameraConfig()`。
 
 ## 6. 核心运行机制
 

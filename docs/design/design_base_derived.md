@@ -22,7 +22,7 @@ Widget 与 Layer 的 ChartDimension 必须一致，Camera 和 Projection 提供�
 | Series | 统一输入失效、图元失效和只读快照的发布契约 | 各类 Series 实现自己的翻译算法。无需强制使用相同原始数据容器 |
 | Camera 与 Projection | 各自保持空间定义一致 | 保留维度特有的几何运算，禁止依赖错误维度的向下转换 |
 
-具体 Series 可以有依赖维度的算法。[QGridSeries](grid_series.md) 从所属层的 Parameters 读取维度并选择生成规则，这种差异封装在类内。
+具体 Series 可以有依赖维度的算法。[QGridSeries](grid_series.md) 从所属层已发布的 Current 读取维度并选择生成规则，这种差异封装在类内。
 
 ## 3. 拆分判据
 
@@ -39,11 +39,11 @@ Widget 与 Layer 的 ChartDimension 必须一致，Camera 和 Projection 提供�
 | 具体 Camera 和初始视窗计算 | 对应维度的实现。二维矩形与三维取景所需输入不同 |
 | 数据容器和图元生成算法 | 具体 Series。函数、外部数据和点集可以采用不同存储 |
 | 数据来源、数值缓存和图元快照 | Series 管理。点集与矩形各自限定供应函数的返回类型，按需读取和失效规则共用 |
-| 环境参数 | Widget 与 Layer 各自提供只读入口。参数对象转达变化，计算仍归对应的 Camera、Projection 和布局 |
+| 环境参数 | Widget 与 Layer 各自提供只读入口。宿主发布配置变化，计算仍归对应的 Camera、Projection 和布局 |
 | 投影和裁剪的临时数据 | 对应的渲染任务。禁止跨窗口写入共享指令 |
 
 公共入口统一检查、提交与失败清理。若维度分支只需准备不同的计算结果，留一个准备步骤即可。准备失败不得改变活动关系；准备成功后由公共入口执行有副作用的操作。开发者可以收紧兼容条件，不能越过归属检查或替换清理顺序。
 
 ## 5. 用扩展示例检验分工
 
-新增折线变体时，由 Series 生成指令，Layer 不增加类型判断。新增投影时，由映射对象定义几何规则，Widget 检查所有受影响层的接受条件。单凭枚举值不得绕过具体接口及参数检查。
+新增折线变体时，由 Series 生成指令，Layer 不增加类型判断。新增投影时，由映射对象定义几何规则，Widget 检查所有受影响层的接受条件。[二维](../projection/QChartProjection.md)和[三维](../projection/QChartProjection3D.md)分支固定维度并开放继承。以多态对象的具体 C++ 类型识别映射族，同型实例共享公式与槽布局。新增族无需扩充核心枚举。

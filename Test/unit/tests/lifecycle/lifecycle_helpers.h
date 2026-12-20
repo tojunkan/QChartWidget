@@ -19,7 +19,7 @@
 #include "QChartCamera.h"
 #include "QChartLayer.h"
 #include "QChartLayer3D.h"
-#include "QChartParameters.h"
+#include "ChartConfiguration.h"
 #include "QChartSegment.h"
 #include "QChartSeries.h"
 #include "QChartSurfaceSeries.h"
@@ -31,6 +31,15 @@
 #include "QScatterSeries.h"
 
 namespace lifecycle {
+
+inline void publish(QWidget& w)
+{
+    if (!w.isVisible()) {
+        w.show();
+        qchart_test::processEvents(50);
+    }
+    w.repaint();
+}
 
 using Backend = QChartAbstractWidget::RenderBackend;
 
@@ -50,6 +59,7 @@ struct Chart {
     bool attach()
     {
         widget.setLayer(layer);
+        publish(widget);
         return widget.layer() == layer;
     }
 };
@@ -68,6 +78,7 @@ struct Chart3D {
     bool attach()
     {
         widget.setLayer(layer);
+        publish(widget);
         return widget.layer() == layer;
     }
 };

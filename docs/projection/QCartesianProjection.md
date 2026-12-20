@@ -1,35 +1,67 @@
-# QCartesianProjection Documentation
+# QCartesianProjection
 
-## Brief Introduction:
-QCartesianProjection 是**笛卡尔坐标投影**（2D，header-only，继承 QChartProjection）：Numeric 空间 ≡ View Cartesian 空间——`toCartesian/fromCartesian` **恒等映射**，`computeDataBounds/computeViewRect` 互为恒等（dataBounds ≡ viewRect）。GLSL 表达式相应为恒等包装。`isIdentityMapping()==true`（CPU 渲染器 Rect/Ellipse 直算快速通道）。默认范围 (0,0,10,10)。S0 实测：CPU/GL 轴管线矩阵的 Cartesian 分支夹具（-10..10 视窗）。
+## 1. 类概述
 
-## Constant Variables:
-None.
+Projection 模块 · [include/projection/2d/QCartesianProjection.h](../../include/projection/2d/QCartesianProjection.h) · main 声明对照目标设计。
 
-## Member Variables:
-None.（无状态——恒等映射不需成员）
+继承 [QChartProjection](QChartProjection.md)。绘制保留原坐标的二维折线。可直接实例化，声明未封闭继承。新增公式建议从维度分支派生。
 
-## Member Functions (signals and overrided Qt events are not included):
+## 2. 基本使用
 
-| Return Value Type | Name | Description | Parameters | Declared Field | Available Value | Called By | Related Classes |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| — | `QCartesianProjection` | 构造（内联）：父类传名 "x","y" | 无 | public | — | 用户/测试夹具（unique_ptr 实例化） | `QChartProjection` |
-| `CoordinateSystem` | `type` | 覆写（内联）：Cartesian | 无 | public | `CoordinateSystem::Cartesian` | 测试分支判断 | — |
-| `bool` | `isIdentityMapping` | 覆写（内联）：true（恒等快速通道） | 无 | public | `true` | CPU transformNumericToCartesian | — |
-| `QPointF` | `toCartesian` | 覆写（内联）：恒等 `(num0, num1)` | `qreal num0, qreal num1` | public | `QPointF` | 经 final vec3 包装被渲染器调用 | — |
-| `QPointF` | `fromCartesian` | 覆写（内联）：恒等 `(x, y)` | `qreal x, qreal y` | public | `QPointF` | 反算路径 | — |
-| `QString` | `glslToCartesian` | 覆写（内联）：`"vec3(num.x, num.y, 0.0)"` | 无 | public | `QString` | QChartGL Shader 注入 | `QChartGL` |
-| `QString` | `glslFromCartesian` | 覆写（内联）：`"vec3(cart.x, cart.y, 0.0)"` | 无 | public | `QString` | 未来 GPU 反算 | — |
-| `QRectF` | `computeDataBounds` | 覆写（内联）：恒等返回 viewRect | `const QRectF& viewRect` | public | `QRectF` | Widget 阶段 | — |
-| `QRectF` | `computeViewRect` | 覆写（内联）：恒等返回 dataBounds | `const QRectF& dataBounds` | public | `QRectF` | Widget 阶段 | — |
-| `QRectF` | `defaultDataBounds` | 覆写（内联）：(0,0,10,10)（同基类默认） | 无 | public | `QRectF` | Widget 首次初始化 | — |
+在已链接本库的函数体内使用。栈对象离开作用域自动释放，返回值可以独立保存。
 
-Notes:
-- 全部实现内联于头文件（header-only，无 cpp——QCHART_SOURCES 无本类源文件）。
-- S0 实测（TestAxisPipeline/TestAxisMatrix Cartesian 分支）：轴脊/刻度点像素断言与网格采样点全部基于本投影恒等语义。
+```cpp
+QCartesianProjection mapping;
+const auto c = mapping.toCartesian(3, -2); // 约 (3, −2)
+const auto numeric = mapping.fromCartesian(c.x(), c.y());
+```
 
-## Overrided Qt Events:
-无（非 QObject）。
+示例另需包含 `QCartesianProjection.h`。
 
-## Signals:
-None.（非 QObject，无信号）
+## 3. 公共接口 · 用户
+
+以下为 main 的 public 声明，带参设计见[实参数传递](projection_parameters_contract.md)。
+
+```cpp
+QCartesianProjection();
+CoordinateSystem type() const override;
+bool isIdentityMapping() const override;
+QPointF toCartesian(qreal num0, qreal num1) const override;
+QPointF fromCartesian(qreal x, qreal y) const override;
+QString glslToCartesian() const override;
+QString glslFromCartesian() const override;
+QRectF computeDataBounds(const QRectF& viewRect) const override;
+QRectF computeViewRect(const QRectF& dataBounds) const override;
+QRectF defaultDataBounds() const override;
+```
+
+无参构造，`type()` 返回 Cartesian。`toCartesian` 与 `fromCartesian` 同步按以下约定换算。x、y 原样往返。向量桥接和 GLSL 都把 z 置零。
+
+默认域为 [0,10]²。正反矩形均原样返回。 两个 GLSL 方法提供对应方向的 vec3 表达式，供后端拼装。
+
+## 4. 扩展接口 · 开发者
+
+无新增 protected 成员。`isIdentityMapping()` 返回 true。派生类若改变公式，需取消恒等优化并重审继承的范围算法。
+
+## 5. 内部实现 · 库作者
+
+无私有运行状态。恒等优化仅覆盖 Numeric 到 Cartesian，不跳过 Camera。
+
+## 6. 核心运行机制
+
+用偏离原点的非正方形窗口检查范围，窗口纵横比由 Camera 处理。
+
+## 7. 相关类与参考文档
+
+- [QChartProjection](QChartProjection.md) 说明继承的公共契约。
+- [空间映射](projection_contract.md)给出分量顺序、失败语义和跨类判例。
+- [参数与身份](projection_parameters_contract.md)说明同族判定和 CPU、GLSL 的分工。
+- [测试体系](../testing/test_architecture.md)说明 S3 范围。本文示例不代表验收结果。
+
+## 8. 待讨论的问题
+
+暂无独立待定项。
+
+## 9. 实现差异与待办事项（临时）
+
+解除对旧 `type()` 枚举的依赖。以零参数槽验证现有映射在新旧点接口下的结果一致。

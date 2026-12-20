@@ -169,4 +169,4 @@ plotArea = QRectF(80, 52, 700, 488)
 
 - 现有 [QChartPlotAreaLayout.h](../../include/layouts/QChartPlotAreaLayout.h) 和 [实现](../../src/layouts/QChartPlotAreaLayout.cpp) 只负责应用几何。现有构造 `QChartPlotAreaLayout(QWidget* host, QWidget* parent = nullptr)` 与 `setPlotArea(const QRect&)` 接收外部结果，`setGeometry()` 忽略传入区域。目标取消外部写入最终矩形的路径。
 - 当前使用 Widget 的 `setMargins()`、`marginLeft()`、`marginTop()`、`marginRight()`、`marginBottom()`。迁移后由布局统一保存基础边距。`chartLayout()`、`additionalMargins()` 与 `requestLayout()` 为目标入口。
-- 现有 `relayout()` 在父控件绘制准备阶段执行，GL 初始化和首次 resize 另有几何预计算。合并前先验证纯 CPU、首次显示、隐藏恢复、同步抓图、同尺寸换层和不同 DPR。
+- 现有 `commit()` 在帧首计算候选绘图区，GL 初始化和首次 resize 另有几何预计算。合并前先验证纯 CPU、首次显示、隐藏恢复、同步抓图、同尺寸换层和不同 DPR。

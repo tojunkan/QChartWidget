@@ -8,7 +8,7 @@ struct LayerAccess final
     static const QGridSeries* grid(const QChartAbstractLayer& layer) { return layer.m_grid.get(); }
     static QChartScene collect(const QChartAbstractLayer& layer)
     {
-        return layer.collect(layer.parameters()->plotArea(), Qt::white);
+        return layer.collect(layer.plotArea(), Qt::white);
     }
 };
 }

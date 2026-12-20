@@ -21,7 +21,6 @@ set(QCHART_SOURCES
     src/widgets/GlPlotWidget.h
     src/widgets/GlPlotWidget.cpp
     src/widgets/QChartAbstractWidget.cpp
-    src/scene/QChartParameters.cpp
     src/layouts/QChartPlotAreaLayout.cpp
     src/widgets/QChartWidget.cpp
     src/widgets/QChartWidget3D.cpp
@@ -51,7 +50,12 @@ set(QCHART_HEADERS
     include/cameras/QChartCamera3D.h
     include/scene/QChartPrimitive.h
     include/scene/QChartScene.h
-    include/scene/QChartParameters.h
+    include/cameras/CameraConfiguration.h
+    include/widgets/WidgetConfiguration.h
+    include/layers/LayerConfiguration.h
+    include/utils/ConfigurationState.h
+    include/utils/ConfigurationExtensions.h
+    include/scene/ChartConfiguration.h
     include/scene/QChartSegment.h
     include/scene/QChartTextLabel.h
     include/renderers/QChartRenderer.h

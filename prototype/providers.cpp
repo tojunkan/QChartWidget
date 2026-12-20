@@ -15,15 +15,18 @@ int main(int argc, char** argv)
     QChartWidget chart;
     auto* a = new QChartLayer(&chart);
     auto* b = new QChartLayer(&chart);
-    const auto* active = chart.parameters();
-    const auto* fixed = a->parameters();
+    const auto* active = &chart;
+    const auto* fixed = a;
     a->setViewRect({-1, -2, 3, 4});
     b->setViewRect({-5, -6, 7, 8});
     CHECK(!active->viewRect().isValid() && !fixed->dataBounds().isValid());
     CHECK(fixed->viewRect() == a->viewRect() && !fixed->projection());
+    chart.show();
+    app.processEvents();
     int changes = 0;
-    QObject::connect(active, &QChartParameters::dataBoundsChanged, &chart, [&] { ++changes; });
+    QObject::connect(active, &QChartAbstractWidget::dataBoundsChanged, &chart, [&] { ++changes; });
     chart.setLayer(a);
+    chart.repaint();
     CHECK(changes == 1 && active->dataBounds() == fixed->dataBounds());
     QLineSeries dependent;
     int reads = 0;
@@ -33,28 +36,35 @@ int main(int argc, char** argv)
         if (!r.isValid()) return Points{};
         return Points{QVector3D(r.topLeft()), QVector3D(r.bottomRight())};
     }, fixed);
-    QObject::connect(fixed, &QChartParameters::dataBoundsChanged,
+    QObject::connect(fixed, &QChartAbstractLayer::dataBoundsChanged,
                      &dependent, &QLineSeries::invalidateData);
     CHECK(a->addSeries(&dependent) && b->addSeries(&dependent));
     CHECK(reads == 0 && dependent.count() == 2 && reads == 1);
     CHECK(dependent.snapshot().prims.size() == 1 && reads == 1);
     chart.setLayer(b);
+    chart.repaint();
     CHECK(changes == 2 && active->viewRect() == b->viewRect());
     CHECK(!fixed->projection() && !fixed->plotArea().isValid());
     CHECK(dependent.snapshot().prims.isEmpty() && reads == 2);
     a->setViewRect({-2, -2, 4, 4});
     b->setViewRect({-3, -3, 6, 6});
+    chart.repaint();
     CHECK(changes == 3 && !dependent.count() && reads == 2);
     chart.setLayer(a);
+    chart.repaint();
     CHECK(dependent.count() == 2 && reads == 3);
     chart.setProjection(std::make_unique<QPolarProjection>());
+    chart.repaint();
     CHECK(fixed->projection() == chart.projection() && fixed->dataBounds() == a->dataBounds());
     dependent.snapshot();
     CHECK(reads == 4 && changes == 5);
     chart.unsetLayer();
+    chart.repaint();
     CHECK(!active->dataBounds().isValid() && dependent.count() == 0);
     chart.setLayer(a);
+    chart.repaint();
     delete a;
+    chart.repaint();
     CHECK(!active->dataBounds().isValid() && !dependent.hasDataProvider());
     CHECK(dependent.snapshot().prims.isEmpty() && changes == 8);
 
@@ -62,14 +72,17 @@ int main(int argc, char** argv)
     auto* sphere = new QChartLayer3D(&globe);
     globe.setLayer(sphere);
     sphere->setViewCube(QCube({-2,-2,-2}, {2,2,2}));
-    CHECK(globe.parameters()->viewCube() == sphere->viewCube());
-    CHECK(!globe.parameters()->viewRect().isValid());
-    CHECK(sphere->parameters()->dataBounds3D() == sphere->dataBounds());
+    globe.show();
+    app.processEvents();
+    globe.repaint();
+    CHECK(globe.viewCube() == sphere->viewCube());
+    CHECK(!globe.configuration().camera->viewRect);
+    CHECK(sphere->numericCube() == sphere->dataBounds());
     QLineSeries edge;
-    edge.setDataProvider([p = sphere->parameters()] {
-        auto box = p->dataBounds3D();
+    edge.setDataProvider([p = sphere] {
+        auto box = p->numericCube();
         return Points{box.min, box.max};
-    }, sphere->parameters());
+    }, sphere);
     CHECK(edge.snapshot().prims.size() == 1 && edge.at(1) == sphere->dataBounds().max);
     QBarSeries bars;
     bars.setDataProvider([] { return QVector<QRectF>{{0,0,1,1}, {1,0,1,2}}; });

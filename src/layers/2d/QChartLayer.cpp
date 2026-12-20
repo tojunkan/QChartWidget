@@ -5,8 +5,8 @@
 QChartLayer::QChartLayer(QChartWidget* parent)
     : QChartAbstractLayer(ChartDimension::D2, parent)
 {
-    connect(&m_camera, &QChartAbstractCamera::viewChanged, parameters(), &QChartParameters::viewChanged);
-    connect(&m_camera, &QChartAbstractCamera::viewChanged, this, &QChartAbstractLayer::invalidated);
+    m_camera.m_admit = [this] { return requestChange(); };
+    m_camera.m_config.pending = m_camera.configuration();
 }
 
 void QChartLayer::setViewRect(const QRectF& view)
@@ -17,8 +17,7 @@ void QChartLayer::setViewRect(const QRectF& view)
 
 QRectF QChartLayer::dataBounds() const
 {
-    const auto* mapping = dynamic_cast<const QChartProjection*>(projection());
-    return mapping ? mapping->computeDataBounds(viewRect()) : QRectF();
+    return numericRect();
 }
 
 bool QChartLayer::fitToNumericBounds(const QRectF& bounds)

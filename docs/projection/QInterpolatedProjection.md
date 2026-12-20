@@ -1,41 +1,65 @@
-# QInterpolatedProjection Documentation
+# QInterpolatedProjection
 
-## Brief Introduction:
-QInterpolatedProjection 是**合成/插值投影**（2D，继承 QChartProjection，唯一带 cpp 的 2D 投影）：两个投影之间的平滑过渡——`toCartesian/fromCartesian` 对两投影结果 **lerp**（alpha∈[0,1] 钳制；NaN 自然传播→路径断开）。动画期间由 QProjectionSwitchAnimation 临时挂到 Widget 驱动 blend（a/b **非持有**：a 由 Widget 持有、b 由调用者/动画持有）。包络（computeDataBounds/computeViewRect）**委托目标投影 B**（动画期间不 pan/zoom，刻度/包络用 B 近似即可）。GLSL：以 `mix((%1),(%2),u_blendAlpha)` 拼接两子投影表达式（缺子投影回退恒等 "num"/"cart"）；使用插值投影的 Shader 必须显式声明 `uniform float u_blendAlpha` 并在渲染循环 setUniformValue（GL 渲染器实测：dynamic_cast 识别后取 blend() 上传）。**R12 遗留**：`Q_LOGGING_CATEGORY(logProjection, "chart.projection")` 现定义于本 cpp（原在未入 S0 的 QChartWidget.cpp；Widget 阶段恢复时删除此处定义、恢复原位置）。
+## 1. 类概述
 
-## Constant Variables:
-None.
+Projection 模块 · [include/projection/QInterpolatedProjection.h](../../include/projection/QInterpolatedProjection.h) · main 声明对照目标设计。
 
-## Member Variables:
+继承 [QChartProjection](QChartProjection.md)。供维护者复核二维切换中的前向混合。历史入口，暂缓接入。可实例化，限旧过渡路径。不建议派生。
 
-| Type | Name | Description | Available Value | Default Value | Related Classes |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| `QChartProjection*` | `m_a` | （private）源投影（非持有） | 指针/`nullptr` | `nullptr` | `QChartProjection` |
-| `QChartProjection*` | `m_b` | （private）目标投影（非持有；包络委托与 type 判定用） | 指针/`nullptr` | `nullptr` | `QChartProjection` |
-| `qreal` | `m_alpha` | （private）混合因子 | `qreal[0,1]`（映射时钳制） | `0.0` | — |
+## 2. 基本使用
 
-## Member Functions (signals and overrided Qt events are not included):
+复核旧动画中点时，在同一作用域声明两个端点，最后创建过渡对象，让它最先析构。仅观察前向输出。
 
-| Return Value Type | Name | Description | Parameters | Declared Field | Available Value | Called By | Related Classes |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| — | `QInterpolatedProjection` | 构造：存 a/b（非持有） | `QChartProjection* a, QChartProjection* b` | public | — | QProjectionSwitchAnimation（未入 S0） | — |
-| `void` | `setBlend` | 设置混合因子（内联） | `qreal alpha` | public | — | 动画驱动 | — |
-| `qreal` | `blend` | 混合因子访问器（内联） | 无 | public | `qreal` | `QOpenGLChartRenderer::drawPass`（dynamic_cast 后取 u_blendAlpha） | — |
-| `CoordinateSystem` | `type` | 覆写（内联）：m_b ? b->type() : Cartesian | 无 | public | `CoordinateSystem` | — |
-| `QPointF` | `toCartesian` | 覆写：a/b 各自 toCartesian（缺省恒等）；t=clamp(alpha)；lerp 结果 | `qreal num0, qreal num1` | public | `QPointF` | 渲染/动画路径 | — |
-| `QPointF` | `fromCartesian` | 覆写：反向 lerp（同上） | `qreal x, qreal y` | public | `QPointF` | 反算路径 | — |
-| `QString` | `glslToCartesian` | 覆写（内联）：a/b 空 → "num"；否则 `mix( (A_expr), (B_expr), u_blendAlpha )` | 无 | public | `QString` | QChartGL Shader 注入 | `QChartGL` |
-| `QString` | `glslFromCartesian` | 覆写（内联）：a/b 空 → "cart"；否则反向 mix | 无 | public | `QString` | 未来 GPU 反算 | — |
-| `QRectF` | `computeDataBounds` | 覆写：委托 `m_b->computeDataBounds`（b 空 → viewRect 恒等） | `const QRectF& viewRect` | public | `QRectF` | Widget 阶段 | — |
-| `QRectF` | `computeViewRect` | 覆写：委托 `m_b->computeViewRect`（b 空 → dataBounds） | `const QRectF& dataBounds` | public | `QRectF` | Widget 阶段 | — |
+```cpp
+QCartesianProjection a;
+QPolarProjection b;
+QInterpolatedProjection transition(&a, &b);
+transition.setBlend(0.5);
+const auto c = transition.toCartesian(90, 2); // 约 (45,2)
+```
 
-Notes:
-- 默认 m_alpha=0.0 = pureA（需动画显式 setBlend）；映射内部再钳制 [0,1]。
-- 中间态奇点：任一子投影奇点 NaN → lerp NaN → CPU 端路径断开、GPU 端 mix 传播 NaN（契约允许）。
-- S0 无测试实例（GL 矩阵 fixture 不挂插值投影）；GL 渲染器对插值投影的 uniform 上传路径已就绪。
+## 3. 公共接口 · 用户
 
-## Overrided Qt Events:
-无（非 QObject）。
+以下为 main 的 public 声明，带参设计见[实参数传递](projection_parameters_contract.md)。
 
-## Signals:
-None.（非 QObject，无信号）
+```cpp
+QInterpolatedProjection(QChartProjection* a, QChartProjection* b);
+void setBlend(qreal alpha);
+qreal blend() const;
+CoordinateSystem type() const override;
+QPointF toCartesian(qreal num0, qreal num1) const override;
+QPointF fromCartesian(qreal x, qreal y) const override;
+QString glslToCartesian() const override;
+QString glslFromCartesian() const override;
+QRectF computeDataBounds(const QRectF& viewRect) const override;
+QRectF computeViewRect(const QRectF& dataBounds) const override;
+```
+
+构造时借用两个端点。`setBlend` 立即写入原值，`blend` 返回原值，CPU 求点时才限制到 [0,1]。`type` 借用 B 的类型，缺失时返回 Cartesian。
+
+## 4. 扩展接口 · 开发者
+
+无新增 protected 状态。不应继承此类实现通用可逆投影。两个 GLSL 入口依赖端点表达式和 u_blendAlpha，缺任一端时返回原输入。
+
+## 5. 内部实现 · 库作者
+
+`QChartProjection* m_a, m_b` 初始为空，由构造参数写入，非拥有。两个端点需活到最后一次使用。`qreal m_alpha` 初值 0。见[实现](../../src/projection/QInterpolatedProjection.cpp)。
+
+## 6. 核心运行机制
+
+CPU 分别调用 A、B 再逐分量线性混合，空端点按恒等处理。`fromCartesian` 同样混合两次反算，一般无法逆转正算。两种范围调用只询问 B，B 为空时返回输入。
+
+## 7. 相关类与参考文档
+
+- [QChartProjection](QChartProjection.md) 说明继承的公共契约。
+- [空间映射](projection_contract.md)给出分量顺序、失败语义和跨类判例。
+- [参数与身份](projection_parameters_contract.md)说明同族判定和 CPU、GLSL 的分工。
+- [测试体系](../testing/test_architecture.md)说明 S3 范围。本文示例不代表验收结果。
+
+## 8. 待讨论的问题
+
+过渡期间冻结旧网格还是暂时隐藏？用相反映射在中点坍缩的情形验证，并比较中断动画后的恢复行为。
+
+## 9. 实现差异与待办事项（临时）
+
+实例的公式依赖两个端点，不能单靠本类 typeid 识别。留到 Animation 分离临时过渡与正式投影，验收中途无逆及结束后恢复完整配置。

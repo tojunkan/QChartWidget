@@ -16,22 +16,15 @@ ctest --test-dir build-prototype --output-on-failure
 运行 `./build-prototype/GridDemo.exe`，加 `--gl` 切换到 OpenGL。拖动平移，滚轮缩放。蓝色网格和红色曲线都是 `QLineSeries`。网格按当前可见范围和绘图区尺寸选取间隔，红线继续使用固定采样。完整例子见 [grid.cpp](grid.cpp)。
 
 ```cpp
-const auto* p = layer->parameters();
+const auto* p = layer;
 grid.setDataProvider([p] { return gridPoints(*p); }, p);
-QObject::connect(p, &QChartParameters::dataBoundsChanged, &grid, &QLineSeries::invalidateData);
-QObject::connect(p, &QChartParameters::plotAreaChanged, &grid, &QLineSeries::invalidateData);
+QObject::connect(p, &QChartAbstractLayer::dataBoundsChanged, &grid, &QLineSeries::invalidateData);
+QObject::connect(p, &QChartAbstractLayer::plotAreaChanged, &grid, &QLineSeries::invalidateData);
 ```
 
 ### 参数从哪里读
 
-[QChartParameters](../include/scene/QChartParameters.h) 只提供实时查询和变更通知。Camera 和 Projection 仍负责计算。参数对象与提供它的 Widget 或 Layer 同寿命，投影指针只在当前挂接及投影有效期内借用。
-
-| 入口 | 切层后的行为 |
-| --- | --- |
-| `widget->parameters()` | 跟随当前层。空挂时仍可读绘图区和投影，视窗和 Numeric 范围无效。 |
-| `layer->parameters()` | 始终读取这一层的 Camera。卸下后保留视窗，投影为空，绘图区和 Numeric 范围无效。 |
-
-二维用 `viewRect()` 和 `dataBounds()`，三维用 `viewCube()` 和 `dataBounds3D()`。跨维度查询返回无效值。绘图区以 Widget 的逻辑像素表示。变化信号表示应重新读取，反算后的范围有可能相同。
+[配置查询](../docs/design/configuration_contract.md#reading)按值返回。窗口的 configuration() 跟随活动层，层的 configuration() 保留自身状态。切层后旧层的范围不可用。通过持有者的 dataBoundsChanged 和 plotAreaChanged 订阅变化。pendingConfiguration() 只用于观察已接受的请求。
 
 ### 数据何时更新
 

@@ -47,12 +47,17 @@ bool previewDetail(QWidget& parent)
 
 ### 3.1 类型与可观察状态
 
+**dataBounds · 只读范围。** 初始不可用。网格或辅助线在 `dataBoundsChanged()` 后检查 `configuration().dataBounds`，按维度用 `numericRect()` 或 `numericCube()` 读取。解绑或反算失败时不能沿用其他层的结果。地图层未显示时可调整自己的相机，挂接并发布前，普通查询仍返回原视野。
+
 没有公开数据成员。`GridTickRule` 是 `std::function<QVector<qreal>(qreal, qreal, int)>`。三个参数依次为 Numeric 下界、上界和从 0 开始的分量下标。返回值是该分量上的网格位置，单位与输入相同。
 
 | 查询 | 使用场景及有效期 |
 |---|---|
 | `ChartDimension dimension() const` | 属性面板根据 D2 或 D3 选择视窗编辑器。层的维度终身固定 |
-| `const QChartParameters* parameters() const` | 辅助线订阅指定层的视窗。入口与层同寿命，解绑后仍能读本层相机，绘图区和 Numeric 范围无效。若要跟随活动层，订阅 Widget 的入口 |
+| `LayerConfiguration configuration() const` | 读取本层已发布的相机、范围和扩展块。切层后仍可保存旧值 |
+| `LayerConfiguration pendingConfiguration() const` | 检查本层尚未发布的输入。非活动层等到选中才提交 |
+| `plotArea()`、`numericRect()`、`numericCube()` | 获取绘图区和已缓存的对应维度范围。不可用时返回空值 |
+| `viewChanged()`、`plotAreaChanged()`、`projectionChanged()`、`dataBoundsChanged()`、`extensionChanged(std::type_index)` | 发布后通知依赖本层环境的读者 |
 | `const QChartAbstractProjection* projection() const` | 判断是否已有可用映射。仅挂接时借用，未挂接返回空。换投影或解绑后重新查询，不能自行释放 |
 | `QList<QChartAbstractSeries*> seriesList() const` | 图例按注册顺序枚举外部系列。返回列表副本，包含隐藏成员，不含自有网格。修改副本不会重排，裸指针不延长对象寿命 |
 | `bool isGridVisible() const`、`QColor gridColor() const`、`qreal gridLineWidth() const` | 回显网格设置。初始隐藏，颜色 `#DCDCDC`，线宽 1。可见开关开启时仍须有有效环境才能生成几何 |
@@ -98,7 +103,9 @@ void markMidpoints(QChartAbstractLayer& layer)
 
 ### 可用状态
 
-没有受保护的可写字段。派生类使用 `dimension()`、`parameters()` 和 `seriesList()` 读取状态，在构造时通过公共接口组织成员。构造期间尚未挂接，不能依赖 `projection()`。
+没有受保护的可写字段。派生类使用 `dimension()`、`configuration()` 和 `seriesList()` 读取状态，在构造时通过公共接口组织成员。构造期间尚未挂接，不能依赖 `projection()`。
+
+通过 `configuration<T>()` 读取已发布的扩展块，通过 `updateConfiguration<T>(edit)` 编辑候选块。派生层自行决定内容缓存从何处失效。
 
 ### `virtual bool acceptsProjection(const QChartAbstractProjection& candidate) const`
 
@@ -110,19 +117,22 @@ void markMidpoints(QChartAbstractLayer& layer)
 
 ### 5.1 私有状态
 
+`LayerConfiguration` 只记录固定维度、可空 Numeric 范围及默认空的本层扩展。网格样式和 Series 列表属于内容。层拥有同维 Camera 对象，后者维护自己的配置。局部 Current 与 Pending 同型，Pending 的反算范围不作读取依据。同轮改 A 再选 B，只消费 B 和 B 的相机请求。
+
 | 成员 | 维护责任 |
 |---|---|
 | `const ChartDimension m_dimension` | 具体分支构造时写入，挂接及成员准入时读取 |
-| `QChartParameters m_parameters{this}` | 层级查询入口。转达相机和挂接环境变化，保持对象地址稳定 |
+| `ConfigurationState<LayerConfiguration> m_config`、`m_changedBlocks` | 保存已发布的层表、待提交扩展及变更块类型 |
+| `m_identity`、`m_area` | 区分层实例并记录当前绘图区 |
 | `const QChartAbstractProjection* m_projection = nullptr` | Widget 在提交挂接和替换时写入借用，解绑时清空 |
-| `std::unique_ptr<QGridSeries> m_grid` | 构造时创建，直接读取本层参数。无 QObject parent，不对外提供实例，析构顺序保证先于参数释放 |
+| `std::unique_ptr<QGridSeries> m_grid` | 构造时创建，读取本层已发布范围。无 QObject parent，不对外提供实例 |
 | `QList<QChartAbstractSeries*> m_series` | 初始为空，保存唯一且有序的注册项。删除通知到达后只把地址用作查找键 |
 | `QHash<QChartAbstractSeries*, Subscription> m_connections` | 每个注册项对应一对 `QMetaObject::Connection`。`changed` 转发失效，`destroyed` 撤销成员。移除时只断开本层连接 |
 | `bool m_rendering = false` | Widget 进入帧时设置，离开时复位。阻止主动更改本层结构 |
 
 ### 5.2 内部操作与授权
 
-- `explicit QChartAbstractLayer(ChartDimension dimension, QChartAbstractWidget* parent)` 建立父子关系、参数入口和隐藏网格，把网格失效接入层通知。
+- `explicit QChartAbstractLayer(ChartDimension dimension, QChartAbstractWidget* parent)` 建立父子关系、配置快照和隐藏网格，把网格失效接入层通知。
 - `bool busy() const` 读取结构保护状态。`void unregisterSeries(QChartAbstractSeries* series)` 同时移除订阅和顺序项，调用方负责通知。
 - `virtual const QChartAbstractCamera* sceneCamera() const = 0` 由内置维度类以 `final` 返回自有相机。`QChartScene collect(const QRectF& area, const QColor& background) const` 用本帧环境和快照构造场景。
 - 友元 `QChartAbstractWidget` 管理挂接、帧保护和收集。`QChartLayer` 和 `QChartLayer3D` 构造基类部分，后者还转发私有网格模式配置。`qchart_test::LayerAccess` 仅供测试核对实例寿命和场景批次。
@@ -144,3 +154,6 @@ void markMidpoints(QChartAbstractLayer& layer)
 ## 8. 待讨论的问题
 
 **是否增加显式重排接口？** 移除再加入可将成员移至末尾，但会重建订阅。若图例支持频繁拖动排序，可考虑仅移动顺序项。应以多层共享场景验证其他层顺序和订阅次数不变。
+
+
+相对平移与尚未求值的 Numeric 目标并存时，如何展示操作顺序？需对照先平移和后平移。

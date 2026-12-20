@@ -1,7 +1,12 @@
-# Test/unit —— S1 lifecycle tests for the current drawing core.
+# Test/unit — drawing core contract tests.
 find_package(Qt6 6.2 REQUIRED COMPONENTS Test)
 
 set(QCHART_UNIT_HEADERS
+    tests/configuration/test_configuration_read.h
+    tests/configuration/test_configuration_requests.h
+    tests/configuration/test_configuration_commit.h
+    tests/configuration/test_configuration_changes.h
+    tests/configuration/test_configuration_extensions.h
     tests/lifecycle/test_widget_lifecycle.h
     tests/lifecycle/test_object_teardown.h
     tests/lifecycle/test_gl_host_lifecycle.h
@@ -11,6 +16,12 @@ set(QCHART_UNIT_HEADERS
 )
 
 set(QCHART_UNIT_SOURCES
+    tests/configuration/configuration_helpers.h
+    tests/configuration/test_configuration_read.cpp
+    tests/configuration/test_configuration_requests.cpp
+    tests/configuration/test_configuration_commit.cpp
+    tests/configuration/test_configuration_changes.cpp
+    tests/configuration/test_configuration_extensions.cpp
     main.cpp
     tests/lifecycle/test_widget_lifecycle.cpp
     tests/lifecycle/test_object_teardown.cpp

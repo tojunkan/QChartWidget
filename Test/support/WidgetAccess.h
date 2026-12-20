@@ -8,9 +8,13 @@ namespace qchart_test {
 // host across a backend switch.
 struct WidgetAccess final
 {
+    static std::function<void()> guardAttachment(QChartAbstractWidget& w, std::function<void()> cb)
+    {
+        return w.forAttachment(std::move(cb));
+    }
     static QWidget* glHostWidget(const QChartAbstractWidget& w) { return w.m_glHost.get(); }
     static QChartPlotAreaLayout* plotAreaLayout(const QChartAbstractWidget& w) { return w.m_plotAreaLayout; }
-    static void relayout(QChartAbstractWidget& w) { w.relayout(); }
+    static void relayout(QChartAbstractWidget& w) { w.layoutGlHost(); }
     static int plotAreaFitCount(const QChartWidget3D& w) { return w.m_plotAreaFitCount; }
     static int plotAreaFitChangeCount(const QChartWidget3D& w) { return w.m_plotAreaFitChangeCount; }
     static int interactionFitCount(const QChartWidget3D& w) { return w.m_interactionFitCount; }

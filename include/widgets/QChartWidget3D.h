@@ -21,7 +21,7 @@ public:
     QCube dataBounds3D() const;
 
     void setProjection3D(std::unique_ptr<QChartProjection3D> proj);
-    const QChartProjection3D* projection3D() const { return m_projection3D.get(); }
+    const QChartProjection3D* projection3D() const { return static_cast<const QChartProjection3D*>(projection()); }
 
     QChartCamera3D* camera3D() { return layer3D() ? layer3D()->camera3D() : nullptr; }
     const QChartCamera3D* camera3D() const { return layer3D() ? layer3D()->camera3D() : nullptr; }
@@ -34,7 +34,6 @@ public:
     QCube viewCube() const;
     void setViewCube(const QCube& box);
 
-    const QChartAbstractProjection* projection() const override final { return m_projection3D.get(); }
 
 protected:
 
@@ -45,10 +44,9 @@ protected:
 
 private:
     friend struct qchart_test::WidgetAccess;
-    void onPlotAreaChanged(const QRectF& newPlotArea) override final;
+    void resolveCamera(CameraConfiguration& camera, const QRectF& newPlotArea, bool fit) override final;
     bool acceptsLayer(QChartAbstractLayer*) const override final;
     void endInteraction() override final { m_drag3D = Drag3D::None; }
-    std::unique_ptr<QChartProjection3D> m_projection3D;
 
     int  m_plotAreaFitCount = 0;
     int  m_plotAreaFitChangeCount = 0;

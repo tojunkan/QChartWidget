@@ -2,7 +2,7 @@
 #include "lifecycle_helpers.h"
 #include "../../../support/LayerAccess.h"
 
-#include <thread>
+#include "../../../support/WidgetAccess.h"
 
 using namespace lifecycle;
 using namespace qchart_test;
@@ -44,16 +44,17 @@ void TestWidgetLifecycle::rejectParentlessLayer()
     auto* candidate = new QChartLayer(foreign ? &other : nullptr);
     const QPointer<QChartLayer> guard(candidate);
     const auto window = c.layer->viewRect();
-    const auto widgetWindow = c.widget.parameters()->viewRect();
+    const auto widgetWindow = c.widget.viewRect();
 
     expectAttachRejected();
     c.widget.setLayer(candidate);
+    publish(c.widget);
 
     QVERIFY(c.widget.layer() == c.layer);
     QVERIFY(guard);
     QCOMPARE(candidate->parent(), foreign ? static_cast<QObject*>(&other) : nullptr);
     QCOMPARE(c.layer->viewRect(), window);
-    QCOMPARE(c.widget.parameters()->viewRect(), widgetWindow);
+    QCOMPARE(c.widget.viewRect(), widgetWindow);
     if (!foreign)
         delete candidate;
 }
@@ -68,18 +69,18 @@ void TestWidgetLifecycle::layerReplacementDisconnectsOldView()
     auto* layerB = c.candidate();
     layerB->setViewRect(QRectF(100, 100, 20, 20));
     c.widget.setLayer(layerB);
+    publish(c.widget);
 
     // setLayer returns void; the intended result is the active replacement.
     QVERIFY(c.widget.layer() == layerB);
-    QCOMPARE(c.widget.parameters()->viewRect(), QRectF(100, 100, 20, 20));
-    QCOMPARE(c.layer->parameters()->viewRect(), QRectF(0, 0, 10, 10));
+    QCOMPARE(c.widget.viewRect(), QRectF(100, 100, 20, 20));
+    QCOMPARE(c.layer->viewRect(), QRectF(0, 0, 10, 10));
     QVERIFY(!c.layer->projection());
-    QVERIFY(!c.layer->parameters()->projection());
 
     c.layer->setViewRect(QRectF(1, 2, 3, 4));
     processEvents(0);
-    QCOMPARE(c.widget.parameters()->viewRect(), QRectF(100, 100, 20, 20));
-    QCOMPARE(c.layer->parameters()->viewRect(), QRectF(1, 2, 3, 4));
+    QCOMPARE(c.widget.viewRect(), QRectF(100, 100, 20, 20));
+    QCOMPARE(c.layer->camera()->pendingConfiguration().viewRect.value(), QRectF(1, 2, 3, 4));
 }
 
 // W19
@@ -89,11 +90,13 @@ void TestWidgetLifecycle::attachOnce()
     QVERIFY(c.widget.layer() == nullptr);
     QVERIFY(c.attach());
     c.layer->setViewRect(QRectF(-3, -4, 6, 8));
+    publish(c.widget);
 
-    QSignalSpy viewSpy(const_cast<QChartParameters*>(c.widget.parameters()),
-                       &QChartParameters::viewChanged);
+    QSignalSpy viewSpy(&c.widget,
+                       &QChartAbstractWidget::viewChanged);
     QSignalSpy layerSpy(c.layer, &QChartAbstractLayer::invalidated);
     c.widget.setLayer(c.layer);
+    publish(c.widget);
 
     QCOMPARE(viewSpy.count(), 0);
     QCOMPARE(layerSpy.count(), 0);
@@ -103,6 +106,7 @@ void TestWidgetLifecycle::attachOnce()
     // A repeated selection must not double the camera forwarding connections.
     viewSpy.clear();
     c.layer->setViewRect(QRectF(-5, -5, 10, 10));
+    publish(c.widget);
     processEvents(0);
     QCOMPARE(viewSpy.count(), 1);
     QCOMPARE(c.layer->viewRect(), QRectF(-5, -5, 10, 10));
@@ -117,26 +121,27 @@ void TestWidgetLifecycle::unsetKeepsChildren()
     auto* series = makePoint(c.layer);
     QVERIFY(c.layer->addSeries(series));
 
-    QSignalSpy viewSpy(const_cast<QChartParameters*>(c.widget.parameters()),
-                       &QChartParameters::viewChanged);
+    QSignalSpy viewSpy(&c.widget,
+                       &QChartAbstractWidget::viewChanged);
     c.widget.update();
     c.widget.unsetLayer();
+    publish(c.widget);
     c.widget.unsetLayer();
+    publish(c.widget);
 
     QVERIFY(c.widget.layer() == nullptr);
     QVERIFY(c.layer);
     QVERIFY(c.layer->seriesList().contains(series));
-    QCOMPARE(c.layer->viewRect(), QRectF(0, 0, 10, 10));
-    QCOMPARE(c.layer->parameters()->viewRect(), QRectF(0, 0, 10, 10));
-    QVERIFY(!c.layer->parameters()->projection());
-    QVERIFY(!c.layer->parameters()->plotArea().isValid());
-    QVERIFY(!c.layer->parameters()->dataBounds().isValid());
+    QCOMPARE(c.layer->camera()->configuration().viewRect.value(), QRectF(0, 0, 10, 10));
+    QVERIFY(!c.layer->projection());
+    QVERIFY(!c.layer->plotArea().isValid());
+    QVERIFY(!c.layer->dataBounds().isValid());
 
     viewSpy.clear();
     c.layer->setViewRect(QRectF(1, 1, 2, 2));
     processEvents(50);
     QCOMPARE(viewSpy.count(), 0);
-    QCOMPARE(c.layer->viewRect(), QRectF(1, 1, 2, 2));
+    QCOMPARE(c.layer->camera()->pendingConfiguration().viewRect.value(), QRectF(1, 1, 2, 2));
 }
 
 // W22
@@ -153,18 +158,20 @@ void TestWidgetLifecycle::rejectNullArguments()
     Chart c;
     QVERIFY(c.attach());
     c.layer->setViewRect(QRectF(2, 3, 4, 5));
-    const auto before = c.widget.parameters()->viewRect();
+    publish(c.widget);
+    const auto before = c.widget.viewRect();
     const int count = c.layer->seriesList().size();
 
     if (action == "setLayer") {
         c.widget.setLayer(nullptr);
+        publish(c.widget);
     } else {
         QVERIFY(!c.layer->addSeries(nullptr));
     }
 
     QVERIFY(c.widget.layer() == c.layer);
     QCOMPARE(c.layer->seriesList().size(), count);
-    QCOMPARE(c.widget.parameters()->viewRect(), before);
+    QCOMPARE(c.widget.viewRect(), before);
 }
 
 // W23
@@ -184,9 +191,10 @@ void TestWidgetLifecycle::rejectIncompatibleLayer()
         QVERIFY(chart.attach());
         const auto* mapping = chart.layer->projection();
         const auto before = chart.layer->seriesList();
-        QSignalSpy changes(chart.widget.parameters(), &QChartParameters::viewChanged);
+        QSignalSpy changes(&chart.widget, &QChartAbstractWidget::viewChanged);
         expectAttachRejected();
         chart.widget.setLayer(candidate);
+        publish(chart.widget);
         QVERIFY(chart.widget.layer() == chart.layer);
         QVERIFY(candidate->parent() == &chart.widget);
         QVERIFY(!candidate->projection());
@@ -257,17 +265,18 @@ void TestWidgetLifecycle::rejectInvalidWindow()
     Chart c;
     if (invalid) {
         c.widget.setProjection(std::make_unique<InvalidWindowProjection>());
-        expectAttachRejected();
         c.widget.setLayer(c.layer);
-        QVERIFY(c.widget.layer() != c.layer);
-        QVERIFY(!c.layer->projection());
+        QVERIFY(firstFrame(c.widget));
+        QCOMPARE(c.widget.layer(), c.layer);
+        QVERIFY(!c.layer->configuration().dataBounds);
         return;
     }
 
     QVERIFY(!c.widget.plotArea().isValid());
     c.widget.setLayer(c.layer);
-    QVERIFY(c.widget.layer() == c.layer);
+    QVERIFY(!c.widget.layer());
     QVERIFY(firstFrame(c.widget));
+    QCOMPARE(c.widget.layer(), c.layer);
     QVERIFY(c.widget.plotArea().isValid());
 }
 
@@ -321,6 +330,12 @@ void TestWidgetLifecycle::rejectStructuralReentry()
         QVERIFY(!layer->seriesList().contains(&extra));
     }
 
+    if (action == "swap" || action == "unset") {
+        publish(c.widget);
+        QCOMPARE(c.widget.layer(), action == "swap" ? other : nullptr);
+        c.widget.setLayer(layer);
+        publish(c.widget);
+    }
     // A normal invalidation after the frame must still be consumed.
     const int before = series->collects;
     series->setColor(Qt::red);
@@ -337,29 +352,32 @@ void TestWidgetLifecycle::ignoreStaleCallback()
     QVERIFY(firstFrame(c.widget));
     auto* b = c.candidate();
     auto* a = c.layer;
-    QChartParameters* parametersA = const_cast<QChartParameters*>(a->parameters());
-
-    QSignalSpy widgetViewSpy(const_cast<QChartParameters*>(c.widget.parameters()),
-                             &QChartParameters::viewChanged);
-
-    // The connection established for A is queued to the widget thread. Switch
-    // A -> B -> A before delivering it; the old environment must not forward a
-    // view change into the new attachment.
-    std::thread sender([parametersA] { parametersA->viewChanged(); });
-    sender.join();
+    int stale = 0, fresh = 0, delivered = 0;
+    QObject receiver;
+    auto enqueue = [&](int& count) {
+        auto guarded = WidgetAccess::guardAttachment(c.widget, [&count] { ++count; });
+        return QMetaObject::invokeMethod(&receiver, [&, guarded] {
+            ++delivered;
+            guarded();
+        }, Qt::QueuedConnection);
+    };
+    QVERIFY(enqueue(stale));
     c.widget.setLayer(b);
-    QVERIFY(c.widget.layer() == b);
+    publish(c.widget);
+    QCOMPARE(c.widget.layer(), b);
     c.widget.setLayer(a);
-    QVERIFY(c.widget.layer() == a);
-
-    widgetViewSpy.clear();
-    processEvents(50);
-    QCOMPARE(widgetViewSpy.count(), 0);
-
-    // The new attachment still forwards real camera changes.
+    publish(c.widget);
+    QCOMPARE(c.widget.layer(), a);
+    QCOMPARE(delivered, 0);
+    QVERIFY(enqueue(fresh));
+    QTRY_COMPARE(delivered, 2);
+    QCOMPARE(stale, 0);
+    QCOMPARE(fresh, 1);
+    QSignalSpy widgetViewSpy(&c.widget, &QChartAbstractWidget::viewChanged);
     a->setViewRect(QRectF(8, -10, 20, 20));
+    publish(c.widget);
     QVERIFY(widgetViewSpy.count() >= 1);
-    QCOMPARE(c.widget.parameters()->viewRect(), QRectF(8, -10, 20, 20));
+    QCOMPARE(c.widget.viewRect(), QRectF(8, -10, 20, 20));
 }
 
 // W34
@@ -376,8 +394,8 @@ void TestWidgetLifecycle::emptyWidget()
     if (!is3d) {
         QChartWidget widget;
         QVERIFY(!widget.layer());
-        QVERIFY(!widget.parameters()->viewRect().isValid());
-        QVERIFY(!widget.parameters()->dataBounds().isValid());
+        QVERIFY(!widget.configuration().layer);
+        QVERIFY(!widget.dataBounds().isValid());
         QVERIFY(widget.projection());
         QVERIFY(firstFrame(widget));
         QVERIFY(widget.plotArea().isValid());
@@ -385,9 +403,9 @@ void TestWidgetLifecycle::emptyWidget()
     } else {
         QChartWidget3D widget;
         QVERIFY(!widget.layer());
-        QVERIFY(!widget.parameters()->viewRect().isValid());
-        QVERIFY(!widget.parameters()->viewCube().isValid());
-        QVERIFY(!widget.parameters()->dataBounds3D().isValid());
+        QVERIFY(!widget.configuration().layer);
+        QVERIFY(!widget.configuration().layer);
+        QVERIFY(!widget.dataBounds3D().isValid());
         QVERIFY(widget.projection());
         QVERIFY(firstFrame(widget));
         QVERIFY(widget.plotArea().isValid());
@@ -405,11 +423,13 @@ void TestWidgetLifecycle::rejectProjection()
     {
         QChartWidget widget;
         widget.setProjection(std::make_unique<QPolarProjection>());
+        publish(widget);
         auto* layer = new SelectiveLayer(&widget);
         layer->predicate = acceptsCartesian;
 
         expectAttachRejected();
         widget.setLayer(layer);
+        publish(widget);
 
         QVERIFY(widget.layer() == nullptr);
         QVERIFY(dynamic_cast<const QPolarProjection*>(widget.projection()));
@@ -423,10 +443,11 @@ void TestWidgetLifecycle::rejectProjection()
         c.layer = layer;
         QVERIFY(c.attach());
         const auto oldProjection = c.widget.projection();
-        QVERIFY(c.widget.parameters()->projection() == oldProjection);
+        QVERIFY(c.widget.projection() == oldProjection);
 
         QSignalSpy projectionSpy(&c.widget, &QChartAbstractWidget::projectionChanged);
         c.widget.setProjection(std::make_unique<QPolarProjection>());
+        publish(c.widget);
 
         QVERIFY(c.widget.projection() == oldProjection);
         QVERIFY(c.layer->projection() == oldProjection);
@@ -443,42 +464,48 @@ void TestWidgetLifecycle::parameterScope()
     auto* b = new QChartLayer(&widget);
     QVERIFY(firstFrame(widget));
 
+    a->camera()->setFitMode(ViewRectFitMode::Stretch);
+    b->camera()->setFitMode(ViewRectFitMode::Stretch);
     a->setViewRect(QRectF(-1, -2, 3, 4));
     b->setViewRect(QRectF(-5, -6, 7, 8));
     widget.setLayer(a);
+    publish(widget);
 
-    QCOMPARE(widget.parameters()->viewRect(), QRectF(-1, -2, 3, 4));
-    QCOMPARE(a->parameters()->viewRect(), QRectF(-1, -2, 3, 4));
-    QCOMPARE(b->parameters()->viewRect(), QRectF(-5, -6, 7, 8));
-    QVERIFY(a->parameters()->projection() == widget.projection());
-    QVERIFY(a->parameters()->plotArea().isValid());
-    QVERIFY(a->parameters()->dataBounds().isValid());
-    QVERIFY(!b->parameters()->projection());
-    QVERIFY(!b->parameters()->plotArea().isValid());
-    QVERIFY(!b->parameters()->dataBounds().isValid());
+    QCOMPARE(widget.viewRect(), QRectF(-1, -2, 3, 4));
+    QCOMPARE(a->viewRect(), QRectF(-1, -2, 3, 4));
+    QCOMPARE(b->camera()->pendingConfiguration().viewRect.value(), QRectF(-5, -6, 7, 8));
+    QVERIFY(a->projection() == widget.projection());
+    QVERIFY(a->plotArea().isValid());
+    QVERIFY(a->dataBounds().isValid());
+    QVERIFY(!b->projection());
+    QVERIFY(!b->plotArea().isValid());
+    QVERIFY(!b->dataBounds().isValid());
 
     widget.setLayer(b);
-    QCOMPARE(widget.parameters()->viewRect(), QRectF(-5, -6, 7, 8));
-    QCOMPARE(a->parameters()->viewRect(), QRectF(-1, -2, 3, 4));
-    QCOMPARE(b->parameters()->viewRect(), QRectF(-5, -6, 7, 8));
-    QVERIFY(!a->parameters()->projection());
-    QVERIFY(!a->parameters()->plotArea().isValid());
-    QVERIFY(!a->parameters()->dataBounds().isValid());
+    publish(widget);
+    QCOMPARE(widget.viewRect(), QRectF(-5, -6, 7, 8));
+    QCOMPARE(a->viewRect(), QRectF(-1, -2, 3, 4));
+    QCOMPARE(b->camera()->pendingConfiguration().viewRect.value(), QRectF(-5, -6, 7, 8));
+    QVERIFY(!a->projection());
+    QVERIFY(!a->plotArea().isValid());
+    QVERIFY(!a->dataBounds().isValid());
 
     widget.unsetLayer();
-    QVERIFY(!widget.parameters()->viewRect().isValid());
-    QVERIFY(!widget.parameters()->dataBounds().isValid());
-    QVERIFY(widget.parameters()->plotArea().isValid());
-    QCOMPARE(a->parameters()->viewRect(), QRectF(-1, -2, 3, 4));
-    QCOMPARE(b->parameters()->viewRect(), QRectF(-5, -6, 7, 8));
-    QVERIFY(!b->parameters()->projection());
-    QVERIFY(!b->parameters()->dataBounds().isValid());
+    publish(widget);
+    QVERIFY(!widget.configuration().layer);
+    QVERIFY(!widget.dataBounds().isValid());
+    QVERIFY(widget.plotArea().isValid());
+    QCOMPARE(a->viewRect(), QRectF(-1, -2, 3, 4));
+    QCOMPARE(b->camera()->pendingConfiguration().viewRect.value(), QRectF(-5, -6, 7, 8));
+    QVERIFY(!b->projection());
+    QVERIFY(!b->dataBounds().isValid());
 
     widget.setLayer(a);
-    QCOMPARE(widget.parameters()->viewRect(), QRectF(-1, -2, 3, 4));
-    QVERIFY(a->parameters()->projection() == widget.projection());
-    QVERIFY(a->parameters()->plotArea().isValid());
-    QVERIFY(a->parameters()->dataBounds().isValid());
+    publish(widget);
+    QCOMPARE(widget.viewRect(), QRectF(-1, -2, 3, 4));
+    QVERIFY(a->projection() == widget.projection());
+    QVERIFY(a->plotArea().isValid());
+    QVERIFY(a->dataBounds().isValid());
 }
 
 // W38
@@ -549,6 +576,7 @@ void TestWidgetLifecycle::clearKeepsGrid()
     QVERIFY(c.attach());
     QVERIFY(firstFrame(c.widget));
     c.layer->setViewRect(QRectF(-2, -2, 4, 4));
+    publish(c.widget);
 
     auto* grid = LayerAccess::grid(*c.layer);
     QVERIFY(grid);
@@ -567,9 +595,11 @@ void TestWidgetLifecycle::clearKeepsGrid()
     c.layer->clearSeries();
     QVERIFY(guard);
     c.widget.unsetLayer();
+    publish(c.widget);
     QVERIFY(LayerAccess::grid(*c.layer) == guard);
     QVERIFY(guard->isVisible());
     c.widget.setLayer(c.layer);
+    publish(c.widget);
     QVERIFY(guard);
     QVERIFY(LayerAccess::grid(*c.layer) == guard);
     QVERIFY(c.layer->isGridVisible());

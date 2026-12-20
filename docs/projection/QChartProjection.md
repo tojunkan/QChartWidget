@@ -1,36 +1,67 @@
-# QChartProjection Documentation
+# QChartProjection
 
-## Brief Introduction:
-QChartProjection 是 **2D 坐标投影基类**（继承 QChartAbstractProjection；Numeric 空间维度 2 (x,y)）：在统一 vec3 接口之上保留 2D 双精度标量纯虚接口 `toCartesian(qreal num0, qreal num1)/fromCartesian(qreal x, qreal y)`（子类实现），并以 **final** 包装实现统一基类接口（z=0 折叠）、`dimension()=2`。扩展 2D 独有的**包络转换**（Pan/Zoom 用）：`computeDataBounds(viewRect)`（像素/视图 → Numeric 反算）、`computeViewRect(dataBounds)`（Numeric → View Cartesian 正算）纯虚与 `defaultDataBounds()`（默认 (0,0,10,10)，可覆写）。2D 派生：QCartesianProjection、QPolarProjection、QFunctionalProjection、QInterpolatedProjection（其余 3D 投影族派生 QChartProjection3D）。
+## 1. 类概述
 
-## Constant Variables:
-None.
+Projection 模块 · [include/projection/2d/QChartProjection.h](../../include/projection/2d/QChartProjection.h) · main 声明对照目标设计。
 
-## Member Variables:
-None.（无新增成员；继承 m_dimNames）
+继承 [QChartAbstractProjection](QChartAbstractProjection.md)。用两个标量定义平面坐标映射，为 Layer 提供矩形取景。抽象类。开放给开发者直接派生。
 
-## Member Functions (signals and overrided Qt events are not included):
+## 2. 基本使用
 
-| Return Value Type | Name | Description | Parameters | Declared Field | Available Value | Called By | Related Classes |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| — | `QChartProjection` | 构造：传默认维度名 | `QString name0="x", QString name1="y"` | public | — | 派生类构造（QCartesianProjection 传 "x","y"；QPolarProjection 传 "θ","r"） | — |
-| — | `~QChartProjection` | 虚析构（default） | 无 | public | — | — | — |
-| `virtual QPointF` | `toCartesian` | **纯虚**：双精度标量版正向映射 | `qreal num0, qreal num1` | public | `QPointF` | 经 final vec3 包装被 CPU 渲染器调用 | — |
-| `virtual QPointF` | `fromCartesian` | **纯虚**：双精度标量版反向映射 | `qreal x, qreal y` | public | `QPointF` | 经 final vec3 包装（反算/拾取阶段） | — |
-| `virtual QRectF` | `computeDataBounds` | **纯虚**：viewRect → dataBounds（Numeric 范围反算；Polar 网格采样/Functional 采样实现） | `const QRectF& viewRect` | public | `QRectF` | Widget 阶段（dataBounds 反算）；S0 无调用方 | — |
-| `virtual QRectF` | `computeViewRect` | **纯虚**：dataBounds → viewRect（正算；Polar 扇形包围盒等） | `const QRectF& dataBounds` | public | `QRectF` | Widget 阶段（setDataRange）；S0 无调用方 | — |
-| `virtual QRectF` | `defaultDataBounds` | 默认 Numeric 范围（(0,0,10,10)；子类可覆写——Cartesian 同默认、Polar 覆写 (0,0,360,10)） | 无 | public | `QRectF` | Widget 首次初始化 viewRect | — |
-| `QVector3D` | `toCartesian` | **final**：vec3 包装（取 x/y → QPointF 版 → z=0） | `const QVector3D& num` | public | `QVector3D` | CPU 渲染器（经基类指针虚调用） | — |
-| `QVector3D` | `fromCartesian` | **final**：vec3 反向包装（z=0） | `const QVector3D& cart` | public | `QVector3D` | 反算路径 | — |
-| `int` | `dimension` | **final**：返回 2 | 无 | public | `2` | QChartGL 哈希键 | — |
+在已链接本库的函数体内使用。栈对象离开作用域自动释放，返回值可以独立保存。
 
-Notes:
-- glslToCartesian/glslFromCartesian 仍为纯虚（继承自 QChartAbstractProjection 未在此实现），由 2D 子类各自提供表达式。
-- final 包装防子类重载 vec3 接口（统一走标量版）；投影族 header-only（唯一例外 QInterpolatedProjection 有 cpp）。
-- S0 测试以 `std::unique_ptr<QChartProjection>`（实际 Cartesian/Polar）经本基类指针装配 scene.projection。
+```cpp
+QPolarProjection mapping;
+const QChartProjection& p = mapping;
+const auto b = p.defaultDataBounds();
+const auto v = p.computeViewRect(b);
+const auto observed = p.computeDataBounds(v); // 观察结果，避免循环拟合
+```
 
-## Overrided Qt Events:
-无（非 QObject）。
+示例另需包含 `QPolarProjection.h`。
 
-## Signals:
-None.（非 QObject，无信号）
+## 3. 公共接口 · 用户
+
+以下为 main 的 public 声明，带参设计见[实参数传递](projection_parameters_contract.md)。
+
+```cpp
+QChartProjection(QString name0 = "x", QString name1 = "y");
+virtual ~QChartProjection() = default;
+virtual QPointF toCartesian(qreal num0, qreal num1) const = 0;
+virtual QPointF fromCartesian(qreal x, qreal y) const = 0;
+virtual QRectF computeDataBounds(const QRectF& viewRect) const = 0;
+virtual QRectF computeViewRect(const QRectF& dataBounds) const = 0;
+virtual QRectF defaultDataBounds() const;
+QVector3D toCartesian(const QVector3D& num) const final;
+QVector3D fromCartesian(const QVector3D& cart) const final;
+int dimension() const final;
+```
+
+构造参数按 Numeric 顺序命名。虚析构不接管调用者。`dimension()` 固定为 2。两个标量分别表示 Numeric 分量或 Cartesian 的 x、y。`defaultDataBounds()` 默认给出两个 [0,10] 区间。默认域仅在首次缺少目标时参与取景。
+
+## 4. 扩展接口 · 开发者
+
+没有新增 protected 状态。通过 public 虚函数扩展。实现两组标量点映射和两组矩形范围运算。例如 Wave 按横区间的波峰与波谷计算纵区间。两个 final 向量入口忽略输入 z，输出 z 为零。 具体类同名重载可能隐藏向量入口，统一调用可经基类引用。
+
+## 5. 内部实现 · 库作者
+
+无新增私有成员。QPointF 进入 QVector3D 时会收窄为 float，精度敏感的二维运算优先走标量入口。
+
+## 6. 核心运行机制
+
+显式 Numeric 目标经 `computeViewRect` 求 Cartesian 矩形，Camera 按原策略适配。Layer 用最终视野调用 `computeDataBounds`。反算失败时跳过依赖它的网格，禁止用反算结果循环取景。
+
+## 7. 相关类与参考文档
+
+- [QChartAbstractProjection](QChartAbstractProjection.md) 说明继承的公共契约。
+- [空间映射](projection_contract.md)给出分量顺序、失败语义和跨类判例。
+- [参数与身份](projection_parameters_contract.md)说明同族判定和 CPU、GLSL 的分工。
+- [测试体系](../testing/test_architecture.md)说明 S3 范围。本文示例不代表验收结果。
+
+## 8. 待讨论的问题
+
+范围失败使用独立状态还是可空返回值？测试需区分缺少输入、全无效和合法退化范围。
+
+## 9. 实现差异与待办事项（临时）
+
+将固定维度查询与 ChartDimension 对齐，点、默认域及范围操作贯通同一实参视图。用非零参数与零槽内置类对照。

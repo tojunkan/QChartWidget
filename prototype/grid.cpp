@@ -10,7 +10,7 @@
 using Points = QVector<QVector3D>;
 
 // Choose steps in Numeric units, anchored at zero so a pan doesn't drag the grid.
-static Points gridPoints(const QChartParameters& params)
+static Points gridPoints(const QChartLayer& params)
 {
     const QRectF bounds = params.dataBounds();
     const QRectF area = params.plotArea();
@@ -64,7 +64,7 @@ int main(int argc, char** argv)
     QApplication app(argc, argv);
     const bool gl = app.arguments().contains("--gl");
     QChartWidget chart;
-    chart.setWindowTitle("Grid from QChartParameters  |  Drag to pan, wheel to zoom");
+    chart.setWindowTitle("Grid from QChartAbstractLayer  |  Drag to pan, wheel to zoom");
     chart.resize(880, 480);
     auto* layer = new QChartLayer(&chart);
     layer->camera()->setFitMode(ViewRectFitMode::Stretch);
@@ -76,13 +76,13 @@ int main(int argc, char** argv)
     QLineSeries grid, wave;
     grid.setColor(QColor("#a2bed3"));
     grid.setLineWidth(1);
-    const auto* params = layer->parameters();
+    const auto* params = layer;
     grid.setDataProvider([params, &reads] {
         ++reads;
         return gridPoints(*params);
     }, params);
-    QObject::connect(params, &QChartParameters::dataBoundsChanged, &grid, &QLineSeries::invalidateData);
-    QObject::connect(params, &QChartParameters::plotAreaChanged, &grid, &QLineSeries::invalidateData);
+    QObject::connect(params, &QChartAbstractLayer::dataBoundsChanged, &grid, &QLineSeries::invalidateData);
+    QObject::connect(params, &QChartAbstractLayer::plotAreaChanged, &grid, &QLineSeries::invalidateData);
 
     Points samples;
     for (int i = -4000; i <= 4000; ++i) {

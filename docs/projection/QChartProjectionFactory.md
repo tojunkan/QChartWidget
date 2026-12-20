@@ -1,28 +1,48 @@
-# QChartProjectionFactory Documentation
+# QChartProjectionFactory
 
-## Brief Introduction:
-投影工厂（2D）：根据 `CoordinateSystem` 枚举创建对应 Projection 实例；`createFunctional` 创建用户自定义投影（lambda 版）。**分派表语义**：Cartesian → QCartesianProjection；Polar → QPolarProjection；Functional → 拒绝（缺 lambda，返回 nullptr + qWarning）；未知枚举 → 回退 Cartesian + qWarning。静态纯函数集（无状态、非 QObject）。消费方：QChartWidget（默认投影）、demo、ProjectionToolKit（utils）。
+## 1. 类概述
 
-## Constant Variables:
-None.
+Projection 模块 · [include/projection/QChartProjectionFactory.h](../../include/projection/QChartProjectionFactory.h) · main 声明对照目标设计。
 
-## Member Variables:
-None.（纯静态）
+无基类。记录旧枚举如何分派内置映射。历史入口，暂缓接入。工具类只用静态方法。不建议派生。
 
-## Member Functions (signals and overrided Qt events are not included):
+## 2. 基本使用
 
-| Return Value Type | Name | Description | Parameters | Declared Field | Available Value | Called By | Related Classes |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `std::unique_ptr<QChartProjection>` | `create` | **分派表**：`Cartesian`→QCartesianProjection；`Polar`→QPolarProjection；`Functional`→qWarning+nullptr（缺 lambda，提示用 createFunctional）；未知枚举→qWarning+回退 Cartesian。 | `CoordinateSystem type` | public static | `unique_ptr<QChartProjection>` <br> `nullptr`（Functional） | `QChartWidget`（默认投影）/demo/测试 | `QChartProjection` <br> `QCartesianProjection` <br> `QPolarProjection` |
-| `std::unique_ptr<QChartProjection>` | `createFunctional` | 创建用户自定义投影（QFunctionalProjection）：forward 必传、backward 可选、defaultBounds、dataToView/viewToData 可选、轴名可选。 | `forward` <br> `backward=nullptr` <br> `defaultBounds=QRectF(0,0,10,10)` <br> `dataToView=nullptr` <br> `viewToData=nullptr` <br> `name0="x", name1="y"` | public static | `unique_ptr<QChartProjection>` | `ProjectionToolKit`（utils：恒等/Power2/Exp/Log）/demo（swirl 等） | `QFunctionalProjection` |
+为极坐标图创建映射时，直接构造 [QPolarProjection](QPolarProjection.md)。旧工具头存在实例化风险，不将其作为示例依赖。
 
-Notes:
-- 分派完整流程见 docs/projection/QChartProjectionFactory_create_flow.md。
-- Functional 拒绝语义：create(Functional) 是**契约性失败**（非回退）——调用方应改用 createFunctional；未知枚举才是回退。
-- 无信号/事件（非 QObject）。
+## 3. 公共接口 · 用户
 
-## Overrided Qt Events:
-None.
+以下为 main 的 public 声明，带参设计见[实参数传递](projection_parameters_contract.md)。
 
-## Signals:
-None.
+```cpp
+static std::unique_ptr<QChartAbstractProjection> create(QChartAbstractProjection::CoordinateSystem type);
+static std::unique_ptr<QChartProjection> createFunctional(std::function<QPointF(qreal, qreal)> forward, std::function<QPointF(qreal, qreal)> backward = nullptr, QRectF defaultBounds = QRectF(0, 0, 10, 10), std::function<QRectF(const QRectF&)> dataToView = nullptr, std::function<QRectF(const QRectF&)> viewToData = nullptr, QString name0 = "x", QString name1 = "y");
+```
+
+`create` 为五种内置映射返回 unique_ptr，调用方接管。Functional 分支告警并返回空。Functional3D 落入默认分支，可能返回二维笛卡尔对象。`createFunctional` 尝试转交二维回调与默认域。
+
+## 4. 扩展接口 · 开发者
+
+没有虚扩展点。开发者可以直接提供具体定义，不必向核心注册枚举。
+
+## 5. 内部实现 · 库作者
+
+无注册表或私有对象。函数内创建实例，不缓存任何返回指针。
+
+## 6. 核心运行机制
+
+旧入口先按枚举选择类，再构造实例。调用方仍需检查空值和实际维度。目标配置直接接收定义及参数，创建方式不参与身份判断。
+
+## 7. 相关类与参考文档
+
+- [空间映射](projection_contract.md)给出分量顺序、失败语义和跨类判例。
+- [参数与身份](projection_parameters_contract.md)说明同族判定和 CPU、GLSL 的分工。
+- [测试体系](../testing/test_architecture.md)说明 S3 范围。本文示例不代表验收结果。
+
+## 8. 待讨论的问题
+
+是否保留仅供菜单选择的内置映射列表？取决于示例是否需要集中列举。
+
+## 9. 实现差异与待办事项（临时）
+
+头文件内 `createFunctional` 尝试实例化抽象的 [QFunctionalProjection](QFunctionalProjection.md)，包含头文件就可能编译失败。解除核心工厂依赖，以无需改枚举即可接入窗口的外部映射验收。

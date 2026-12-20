@@ -19,151 +19,241 @@ QChartCamera3D::QChartCamera3D(QObject* parent)
     Q_UNUSED(registered);
 
     // 根据初始 viewCube 和 fov 计算合理的 distance，并初始化 near/far
-    updateCachedRadius();
-    m_distance = radius() / qSin(qDegreesToRadians(m_fov) * 0.5);
+    auto& state = m_config.current;
+    state.viewCube = QCube({0,0,0}, {10,10,10});
+    state.yaw = 45;
+    state.pitch = 30;
+    state.fov = 45;
+    state.autoFit = true;
+    computeUpdateCachedRadius(state);
+    state.distance = state.radius / qSin(qDegreesToRadians(state.fov) * 0.5);
     resetNearFar();
 }
 
 // ---- viewCube 操作 ----
 void QChartCamera3D::setViewCube(const QCube& box) {
-    if (m_viewCube.min == box.min && m_viewCube.max == box.max)
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetViewCube(editable(), notify, box);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetViewCube(CameraConfiguration& state, bool& notify, const QCube& box) {
+    if (state.viewCube.value().min == box.min && state.viewCube.value().max == box.max)
         return;
-    m_viewCube = box;
-    updateCachedRadius();
-    emit viewChanged();
+    state.viewCube.value() = box;
+    computeUpdateCachedRadius(state);
+    notify = true;
 }
 
 void QChartCamera3D::setViewCubeCenter(const QVector3D& c) {
-    const QVector3D delta = c - viewCubeCenter();
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetViewCubeCenter(editable(), notify, c);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetViewCubeCenter(CameraConfiguration& state, bool& notify, const QVector3D& c) {
+    const QVector3D delta = c - ((state.viewCube->min + state.viewCube->max) * 0.5f);
     if (delta.lengthSquared() < 1e-12f)
         return;
-    m_viewCube.min += delta;
-    m_viewCube.max += delta;
-    emit viewChanged();
+    state.viewCube.value().min += delta;
+    state.viewCube.value().max += delta;
+    notify = true;
 }
 
 void QChartCamera3D::setViewCubeSize(const QVector3D& s) {
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetViewCubeSize(editable(), notify, s);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetViewCubeSize(CameraConfiguration& state, bool& notify, const QVector3D& s) {
     if (s.x() < 0.0f || s.y() < 0.0f || s.z() < 0.0f) {
         qWarning() << "QChartCamera3D::setViewCubeSize: size must be >= 0";
         return;
     }
-    const QVector3D center = viewCubeCenter();
+    const QVector3D center = ((state.viewCube->min + state.viewCube->max) * 0.5f);
     const QVector3D half = s * 0.5f;
     const QCube box{ center - half, center + half };
-    if (box.min == m_viewCube.min && box.max == m_viewCube.max)
+    if (box.min == state.viewCube.value().min && box.max == state.viewCube.value().max)
         return;
-    m_viewCube = box;
-    updateCachedRadius();
-    emit viewChanged();
+    state.viewCube.value() = box;
+    computeUpdateCachedRadius(state);
+    notify = true;
 }
 
 // ---- 姿态 ----
 void QChartCamera3D::setYaw(qreal deg) {
-    if (qFuzzyCompare(m_yaw, deg))
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetYaw(editable(), notify, deg);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetYaw(CameraConfiguration& state, bool& notify, qreal deg) {
+    if (qFuzzyCompare(state.yaw, deg))
         return;
-    m_yaw = deg;
-    emit viewChanged();
+    state.yaw = deg;
+    notify = true;
 }
 
 void QChartCamera3D::setPitch(qreal deg) {
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetPitch(editable(), notify, deg);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetPitch(CameraConfiguration& state, bool& notify, qreal deg) {
     // 4d：直接超范围调用也钳制到 ±89°（与 orbit 的增量钳制同一语义，避免万向节退化）
     const qreal clamped = qBound<qreal>(-89.0, deg, 89.0);
-    if (qFuzzyCompare(m_pitch, clamped))
+    if (qFuzzyCompare(state.pitch, clamped))
         return;
-    m_pitch = clamped;
-    emit viewChanged();
+    state.pitch = clamped;
+    notify = true;
 }
 
 void QChartCamera3D::setRoll(qreal deg) {
-    if (qFuzzyCompare(m_roll, deg))
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetRoll(editable(), notify, deg);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetRoll(CameraConfiguration& state, bool& notify, qreal deg) {
+    if (qFuzzyCompare(state.roll, deg))
         return;
-    m_roll = deg;
-    emit viewChanged();
+    state.roll = deg;
+    notify = true;
 }
 
 // ---- 镜头参数 ----
 void QChartCamera3D::setFov(qreal deg) {
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetFov(editable(), notify, deg);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetFov(CameraConfiguration& state, bool& notify, qreal deg) {
     if (deg <= 1.0 || deg > 179.0) {
         qWarning() << "QChartCamera3D::setFov: fov must be in (1, 179]";
         return;
     }
-    if (qFuzzyCompare(m_fov, deg))
+    if (qFuzzyCompare(state.fov, deg))
         return;
-    m_fov = deg;
-    emit viewChanged();
+    state.fov = deg;
+    notify = true;
 }
 
 void QChartCamera3D::setDistance(qreal d) {
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetDistance(editable(), notify, d);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetDistance(CameraConfiguration& state, bool& notify, qreal d) {
     if (d <= 0.0) {
         qWarning() << "QChartCamera3D::setDistance: distance must be > 0";
         return;
     }
-    if (qFuzzyCompare(m_distance, d))
+    if (qFuzzyCompare(state.distance, d))
         return;
-    m_distance = d;
-    emit viewChanged();
+    state.distance = d;
+    notify = true;
 }
 
 // ---- 近/远裁面（用户可覆盖） ----
 void QChartCamera3D::setNearPlane(qreal val) {
-    if (val <= 0.0 || val >= m_far) {
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetNearPlane(editable(), notify, val);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetNearPlane(CameraConfiguration& state, bool& notify, qreal val) {
+    if (val <= 0.0 || val >= state.farPlane) {
         qWarning() << "QChartCamera3D::setNearPlane: invalid value (must be > 0 and < far)";
         return;
     }
-    m_near = val;
-    m_nearFarOverride = true;
-    emit viewChanged();
+    state.nearPlane = val;
+    state.overridePlanes = true;
+    notify = true;
 }
 
 void QChartCamera3D::setFarPlane(qreal val) {
-    if (val <= m_near) {
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetFarPlane(editable(), notify, val);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetFarPlane(CameraConfiguration& state, bool& notify, qreal val) {
+    if (val <= state.nearPlane) {
         qWarning() << "QChartCamera3D::setFarPlane: invalid value (must be > near)";
         return;
     }
-    m_far = val;
-    m_nearFarOverride = true;
-    emit viewChanged();
+    state.farPlane = val;
+    state.overridePlanes = true;
+    notify = true;
 }
 
 // 4d：内切 near/far 的唯一实现（near = max(0.01, distance − r)、far = distance + r）。
 // 只写值、不发射信号、不动 override 标志——resetNearFar()（复位路径）与 fitCameraConfig()（收尾路径）
 // 共用本函数，消除此前的双份实现/语义重叠。
-bool QChartCamera3D::applyAutoNearFar() {
-    const qreal r = radius();
-    const qreal newNear = qMax<qreal>(0.01, m_distance - r);
-    const qreal newFar = m_distance + r;
-    if (qFuzzyCompare(m_near, newNear) && qFuzzyCompare(m_far, newFar))
+bool QChartCamera3D::computeApplyAutoNearFar(CameraConfiguration& state) {
+    const qreal r = state.radius;
+    const qreal newNear = qMax<qreal>(0.01, state.distance - r);
+    const qreal newFar = state.distance + r;
+    if (qFuzzyCompare(state.nearPlane, newNear) && qFuzzyCompare(state.farPlane, newFar))
         return false;
-    m_near = newNear;
-    m_far = newFar;
+    state.nearPlane = newNear;
+    state.farPlane = newFar;
     return true;
 }
 
 // 用户/构造显式复位路径：内切值 + 清除 override + 无条件通知（既有语义保持）
 void QChartCamera3D::resetNearFar() {
-    applyAutoNearFar();
-    m_nearFarOverride = false;
-    emit viewChanged();
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeResetNearFar(editable(), notify);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeResetNearFar(CameraConfiguration& state, bool& notify) {
+    computeApplyAutoNearFar(state);
+    state.overridePlanes = false;
+    notify = true;
 }
 
 // ---- 投影模式 ----
 void QChartCamera3D::setProjectionMode(ProjectionMode m) {
-    if (m_projectionMode == m)
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeSetProjectionMode(editable(), notify, m);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeSetProjectionMode(CameraConfiguration& state, bool& notify, ProjectionMode m) {
+    if (state.orthographic == (m == ProjectionMode::Orthographic))
         return;
-    m_projectionMode = m;
-    emit viewChanged();
+    state.orthographic = m == ProjectionMode::Orthographic;
+    notify = true;
 }
 
 // ---- 辅助函数 ----
-void QChartCamera3D::updateCachedRadius() {
-    m_radius = (m_viewCube.max - m_viewCube.min).length() * 0.5;
+void QChartCamera3D::computeUpdateCachedRadius(CameraConfiguration& state) {
+    state.radius = (state.viewCube.value().max - state.viewCube.value().min).length() * 0.5;
 }
 
-void QChartCamera3D::frame(QVector3D& outForward, QVector3D& outUp, QVector3D& outRight) const {
+void QChartCamera3D::computeFrame(const CameraConfiguration& state, QVector3D& outForward, QVector3D& outUp, QVector3D& outRight) {
     const QVector3D worldUp(0, 1, 0);
 
     // 1. Yaw (绕世界 Y)
-    QQuaternion yawQ = QQuaternion::fromAxisAndAngle(worldUp, float(m_yaw));
+    QQuaternion yawQ = QQuaternion::fromAxisAndAngle(worldUp, float(state.yaw));
     QVector3D f = yawQ.rotatedVector(QVector3D(0, 0, -1));
     QVector3D u = yawQ.rotatedVector(worldUp);
 
@@ -177,13 +267,13 @@ void QChartCamera3D::frame(QVector3D& outForward, QVector3D& outUp, QVector3D& o
         return;
     }
     right.normalize();
-    QQuaternion pitchQ = QQuaternion::fromAxisAndAngle(right, float(m_pitch));
+    QQuaternion pitchQ = QQuaternion::fromAxisAndAngle(right, float(state.pitch));
     f = pitchQ.rotatedVector(f).normalized();
     u = pitchQ.rotatedVector(u).normalized();
 
     // 3. Roll (绕前向轴)
-    if (!qFuzzyIsNull(m_roll)) {
-        QQuaternion rollQ = QQuaternion::fromAxisAndAngle(f, float(m_roll));
+    if (!qFuzzyIsNull(state.roll)) {
+        QQuaternion rollQ = QQuaternion::fromAxisAndAngle(f, float(state.roll));
         u = rollQ.rotatedVector(u).normalized();
         right = rollQ.rotatedVector(right).normalized();
     }
@@ -195,44 +285,68 @@ void QChartCamera3D::frame(QVector3D& outForward, QVector3D& outUp, QVector3D& o
 
 // ---- 派生值 ----
 QVector3D QChartCamera3D::position() const {
+    return computePosition(m_config.current);
+}
+
+QVector3D QChartCamera3D::computePosition(const CameraConfiguration& state) {
     QVector3D f, u, r;
-    frame(f, u, r);
-    return lookAt() - f * m_distance;
+    computeFrame(state, f, u, r);
+    return ((state.viewCube->min + state.viewCube->max) * 0.5f) - f * state.distance;
 }
 
 QVector3D QChartCamera3D::up() const {
+    return computeUp(m_config.current);
+}
+
+QVector3D QChartCamera3D::computeUp(const CameraConfiguration& state) {
     QVector3D f, u, r;
-    frame(f, u, r);
+    computeFrame(state, f, u, r);
     return u;
 }
 
 // ---- 矩阵 ----
 QMatrix4x4 QChartCamera3D::viewMatrix() const {
+    return computeViewMatrix(m_config.current);
+}
+
+QMatrix4x4 QChartCamera3D::computeViewMatrix(const CameraConfiguration& state) {
     QMatrix4x4 m;
-    m.lookAt(position(), lookAt(), up());
+    m.lookAt(computePosition(state), ((state.viewCube->min + state.viewCube->max) * 0.5f), computeUp(state));
     return m;
 }
 
 QMatrix4x4 QChartCamera3D::projectionMatrix(qreal aspect) const {
-    if (m_projectionMode == ProjectionMode::Perspective) {
-        return QChartMath::perspectiveMatrix(m_fov, aspect, m_near, m_far);
+    return computeProjectionMatrix(m_config.current, aspect);
+}
+
+QMatrix4x4 QChartCamera3D::computeProjectionMatrix(const CameraConfiguration& state, qreal aspect) {
+    if (!state.orthographic) {
+        return QChartMath::perspectiveMatrix(state.fov, aspect, state.nearPlane, state.farPlane);
     } else {
-        const QVector3D half = viewCubeSize() * 0.5f;
+        const QVector3D half = (state.viewCube->max - state.viewCube->min) * 0.5f;
         return QChartMath::orthographicMatrix(-half.x(), half.x(),
                                               -half.y(), half.y(),
-                                              m_near, m_far);
+                                              state.nearPlane, state.farPlane);
     }
 }
 
 QMatrix4x4 QChartCamera3D::viewProjectionMatrix(qreal aspect) const {
-    return projectionMatrix(aspect) * viewMatrix();
+    return computeViewProjectionMatrix(m_config.current, aspect);
+}
+
+QMatrix4x4 QChartCamera3D::computeViewProjectionMatrix(const CameraConfiguration& state, qreal aspect) {
+    return computeProjectionMatrix(state, aspect) * computeViewMatrix(state);
 }
 
 // ---- 投影 / 反投影 ----
 QChartProjectedPoint QChartCamera3D::project(const QVector3D& cart, const QRectF& plotArea) const {
+    return computeProject(m_config.current, cart, plotArea);
+}
+
+QChartProjectedPoint QChartCamera3D::computeProject(const CameraConfiguration& state, const QVector3D& cart, const QRectF& plotArea) {
     qreal aspect = (plotArea.height() > 0) ? plotArea.width() / plotArea.height() : 1.0;
-    const QMatrix4x4 view = viewMatrix();
-    const QVector4D clip = viewProjectionMatrix(aspect) * QVector4D(cart, 1.0f);
+    const QMatrix4x4 view = computeViewMatrix(state);
+    const QVector4D clip = computeViewProjectionMatrix(state, aspect) * QVector4D(cart, 1.0f);
     QChartProjectedPoint result;
     result.screen = QChartMath::clipToScreen(clip, plotArea);
     result.depth = QChartMath::viewDepth(view, cart);
@@ -241,6 +355,10 @@ QChartProjectedPoint QChartCamera3D::project(const QVector3D& cart, const QRectF
 }
 
 Ray QChartCamera3D::unproject(const QPointF& pixel, const QRectF& plotArea) const {
+    return computeUnproject(m_config.current, pixel, plotArea);
+}
+
+Ray QChartCamera3D::computeUnproject(const CameraConfiguration& state, const QPointF& pixel, const QRectF& plotArea) {
     qreal ndcX = (pixel.x() - plotArea.left()) / plotArea.width() * 2.0 - 1.0;
     qreal ndcY = 1.0 - (pixel.y() - plotArea.top()) / plotArea.height() * 2.0;
 
@@ -248,7 +366,7 @@ Ray QChartCamera3D::unproject(const QPointF& pixel, const QRectF& plotArea) cons
     const QVector4D farNDC(ndcX, ndcY,  1.0, 1.0);
 
     qreal aspect = plotArea.width() / plotArea.height();
-    QMatrix4x4 invVP = viewProjectionMatrix(aspect).inverted();
+    QMatrix4x4 invVP = computeViewProjectionMatrix(state, aspect).inverted();
 
     QVector4D worldNear = invVP * nearNDC;
     QVector4D worldFar  = invVP * farNDC;
@@ -267,18 +385,26 @@ Ray QChartCamera3D::unproject(const QPointF& pixel, const QRectF& plotArea) cons
 
 // ---- fitCameraConfig（核心求解器） ----
 bool QChartCamera3D::fitCameraConfig(const QRectF& plotArea, FitConstraints constraints) {
+    if (m_admit && !m_admit()) return false;
+    bool notify = false;
+    const bool result = computeFitCameraConfig(editable(), notify, plotArea, constraints);
+    if (notify && !m_admit) emit viewChanged();
+    return result;
+}
+
+bool QChartCamera3D::computeFitCameraConfig(CameraConfiguration& state, bool& notify, const QRectF& plotArea, FitConstraints constraints) {
     // ── 退化输入策略（4d 明确，与头文件 FitConstraint 注释一致）──
     //  · r ≤ 0（零尺寸盒）：无几何可适配 → 不改动任何参数并返回 false
     //  · plotArea 零/负/非有限尺寸：aspect 视为 1.0（垂直基准）后**继续求解**——
     //    FixedFov 只依赖 r 与 fov，不因退化 plotArea 变成 no-op（与 4c fitWorld 内联解算逐位一致）
-    qreal r = radius();
+    qreal r = state.radius;
     if (r <= 0.0)
         return false;
     const qreal aspect = (plotArea.width() > 0.0 && plotArea.height() > 0.0)
                              ? plotArea.width() / plotArea.height() : 1.0;
 
     // 判断临界轴（窄边）
-    qreal halfFovY = qDegreesToRadians(m_fov) * 0.5;
+    qreal halfFovY = qDegreesToRadians(state.fov) * 0.5;
     qreal halfFovX = qAtan(qTan(halfFovY) * aspect);
     qreal criticalHalfAngle = (aspect >= 1.0) ? halfFovY : halfFovX;
 
@@ -306,27 +432,27 @@ bool QChartCamera3D::fitCameraConfig(const QRectF& plotArea, FitConstraints cons
         // 固定 fov → 求解 distance（4c fitWorld 手写式的等价形式：halfDiag/sin(fov/2)；
         // 下限 0.05 与迁移前一致，避免极小 fov 时距离发散）
         qreal newDist = r / qMax<qreal>(0.05, qSin(criticalHalfAngle));
-        if (!qFuzzyCompare(m_distance, newDist)) {
-            m_distance = newDist;
+        if (!qFuzzyCompare(state.distance, newDist)) {
+            state.distance = newDist;
             changed = true;
         }
         break;
     }
     case FitConstraint::FixedDist: {
         // 固定 distance → 求解 fov
-        qreal sinVal = r / m_distance;
+        qreal sinVal = r / state.distance;
         if (sinVal > 1.0) {
             // 距离太近，无法完全包含球体，只能尽可能放大 fov
-            if (!qFuzzyCompare(m_fov, 179.0)) {
-                m_fov = 179.0;
+            if (!qFuzzyCompare(state.fov, 179.0)) {
+                state.fov = 179.0;
                 changed = true;
             }
         } else {
             qreal newHalfAngle = qAsin(sinVal);
             qreal newFov = qRadiansToDegrees(newHalfAngle * 2.0);
             newFov = qBound<qreal>(1.0, newFov, 179.0);
-            if (!qFuzzyCompare(m_fov, newFov)) {
-                m_fov = newFov;
+            if (!qFuzzyCompare(state.fov, newFov)) {
+                state.fov = newFov;
                 changed = true;
             }
         }
@@ -334,28 +460,28 @@ bool QChartCamera3D::fitCameraConfig(const QRectF& plotArea, FitConstraints cons
     }
     case FitConstraint::FixedNear: {
         // 固定 near → 由 near = distance - radius 推出 distance
-        qreal newDist = m_near + r;
+        qreal newDist = state.nearPlane + r;
         if (newDist <= 0.0) {
             qWarning() << "fitCameraConfig: FixedNear leads to invalid distance, ignoring";
             break;
         }
-        if (!qFuzzyCompare(m_distance, newDist)) {
-            m_distance = newDist;
+        if (!qFuzzyCompare(state.distance, newDist)) {
+            state.distance = newDist;
             changed = true;
         }
         // 然后根据新的 distance 重新计算 fov（保持 aspect）
-        qreal sinVal = r / m_distance;
+        qreal sinVal = r / state.distance;
         if (sinVal > 1.0) {
-            if (!qFuzzyCompare(m_fov, 179.0)) {
-                m_fov = 179.0;
+            if (!qFuzzyCompare(state.fov, 179.0)) {
+                state.fov = 179.0;
                 changed = true;
             }
         } else {
             qreal newHalfAngle = qAsin(sinVal);
             qreal newFov = qRadiansToDegrees(newHalfAngle * 2.0);
             newFov = qBound<qreal>(1.0, newFov, 179.0);
-            if (!qFuzzyCompare(m_fov, newFov)) {
-                m_fov = newFov;
+            if (!qFuzzyCompare(state.fov, newFov)) {
+                state.fov = newFov;
                 changed = true;
             }
         }
@@ -363,28 +489,28 @@ bool QChartCamera3D::fitCameraConfig(const QRectF& plotArea, FitConstraints cons
     }
     case FitConstraint::FixedFar: {
         // 固定 far → 由 far = distance + radius 推出 distance
-        qreal newDist = m_far - r;
+        qreal newDist = state.farPlane - r;
         if (newDist <= 0.0) {
             qWarning() << "fitCameraConfig: FixedFar leads to invalid distance, ignoring";
             break;
         }
-        if (!qFuzzyCompare(m_distance, newDist)) {
-            m_distance = newDist;
+        if (!qFuzzyCompare(state.distance, newDist)) {
+            state.distance = newDist;
             changed = true;
         }
         // 重新计算 fov
-        qreal sinVal = r / m_distance;
+        qreal sinVal = r / state.distance;
         if (sinVal > 1.0) {
-            if (!qFuzzyCompare(m_fov, 179.0)) {
-                m_fov = 179.0;
+            if (!qFuzzyCompare(state.fov, 179.0)) {
+                state.fov = 179.0;
                 changed = true;
             }
         } else {
             qreal newHalfAngle = qAsin(sinVal);
             qreal newFov = qRadiansToDegrees(newHalfAngle * 2.0);
             newFov = qBound<qreal>(1.0, newFov, 179.0);
-            if (!qFuzzyCompare(m_fov, newFov)) {
-                m_fov = newFov;
+            if (!qFuzzyCompare(state.fov, newFov)) {
+                state.fov = newFov;
                 changed = true;
             }
         }
@@ -397,39 +523,60 @@ bool QChartCamera3D::fitCameraConfig(const QRectF& plotArea, FitConstraints cons
     // ── near/far 收尾（4d：复用 applyAutoNearFar，唯一实现）──
     // 保护策略：用户显式设过 near/far（override）且本次未指定 FixedNear/FixedFar ⇒ 不覆盖、保留用户值；
     // 其余情况由 fit 接管：写内切值（与 resetNearFar 数值完全一致）并清除 override 标志。
-    const bool overrideProtected = m_nearFarOverride &&
+    const bool overrideProtected = state.overridePlanes &&
                                    !(constraints & FitConstraint::FixedNear) &&
                                    !(constraints & FitConstraint::FixedFar);
     if (!overrideProtected) {
-        if (applyAutoNearFar())
+        if (computeApplyAutoNearFar(state))
             changed = true;
-        m_nearFarOverride = false;   // fit 显式接管 → clear override
+        state.overridePlanes = false;   // fit 显式接管 → clear override
     }
 
     if (changed)
-        emit viewChanged();
+        notify = true;
     return changed;
 }
 
 // ---- 交互操作 ----
 void QChartCamera3D::orbit(qreal deltaYawDeg, qreal deltaPitchDeg) {
-    if (viewCubeSize().lengthSquared() <= 0.0f)
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeOrbit(editable(), notify, deltaYawDeg, deltaPitchDeg);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeOrbit(CameraConfiguration& state, bool& notify, qreal deltaYawDeg, qreal deltaPitchDeg) {
+    if ((state.viewCube->max - state.viewCube->min).lengthSquared() <= 0.0f)
         return;
-    m_yaw += deltaYawDeg;
-    m_pitch = qBound<qreal>(-89.0, m_pitch + deltaPitchDeg, 89.0);
-    emit viewChanged();
+    state.yaw += deltaYawDeg;
+    state.pitch = qBound<qreal>(-89.0, state.pitch + deltaPitchDeg, 89.0);
+    notify = true;
 }
 
 void QChartCamera3D::dolly(qreal factor) {
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computeDolly(editable(), notify, factor);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computeDolly(CameraConfiguration& state, bool& notify, qreal factor) {
     if (factor <= 0.0)
         return;
-    if (viewCubeSize().lengthSquared() <= 0.0f)
+    if ((state.viewCube->max - state.viewCube->min).lengthSquared() <= 0.0f)
         return;
-    setViewCubeSize(viewCubeSize() * factor);
+    computeSetViewCubeSize(state, notify, (state.viewCube->max - state.viewCube->min) * factor);
 }
 
 void QChartCamera3D::panViewCube(qreal dxcart, qreal dycart) {
+    if (m_admit && !m_admit()) return;
+    bool notify = false;
+    computePanViewCube(editable(), notify, dxcart, dycart);
+    if (notify && !m_admit) emit viewChanged();
+}
+
+void QChartCamera3D::computePanViewCube(CameraConfiguration& state, bool& notify, qreal dxcart, qreal dycart) {
     if (dxcart == 0.0 && dycart == 0.0)
         return;
-    setViewCubeCenter(viewCubeCenter() + QVector3D(dxcart, dycart, 0.0f));
+    computeSetViewCubeCenter(state, notify, ((state.viewCube->min + state.viewCube->max) * 0.5f) + QVector3D(dxcart, dycart, 0.0f));
 }

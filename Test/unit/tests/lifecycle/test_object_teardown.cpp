@@ -14,9 +14,9 @@ void TestObjectTeardown::widgetOwnsLayerAndGrid()
 {
     QLineSeries external;
     QPointer<QChartLayer> layerGuard;
-    QPointer<QChartParameters> parametersGuard;
+    ChartConfiguration retained;
     QPointer<const QGridSeries> gridGuard;
-    int layerDeaths = 0, parameterDeaths = 0, gridDeaths = 0;
+    int layerDeaths = 0, gridDeaths = 0;
     {
         QChartWidget widget;
         auto* layer = new QChartLayer(&widget);
@@ -26,18 +26,18 @@ void TestObjectTeardown::widgetOwnsLayerAndGrid()
         QVERIFY(gridGuard);
         QVERIFY(!layer->findChild<QGridSeries*>());
         connect(layer, &QObject::destroyed, [&] { ++layerDeaths; });
-        connect(layer->parameters(), &QObject::destroyed, [&] { ++parameterDeaths; });
         connect(gridGuard.data(), &QObject::destroyed, [&] { ++gridDeaths; });
-        parametersGuard = const_cast<QChartParameters*>(layer->parameters());
         QVERIFY(layer->addSeries(&external));
         widget.setLayer(layer);
+        publish(widget);
+        retained = widget.configuration();
         QVERIFY(widget.layer() == layer);
     }
     QVERIFY(!layerGuard);
-    QVERIFY(!parametersGuard);
+    QVERIFY(retained.layer && retained.widget.projection.mapping);
     QVERIFY(!gridGuard);
     QCOMPARE(layerDeaths, 1);
-    QCOMPARE(parameterDeaths, 1);
+    QVERIFY(retained.layer->dataBounds);
     QCOMPARE(gridDeaths, 1);
     QVERIFY(!external.parent());
     external.setColor(Qt::red);
@@ -51,17 +51,17 @@ void TestObjectTeardown::layerDestroyedBeforeWidget()
     auto* b = new QChartLayer(&widget);
     QLineSeries external;
     QPointer<QChartLayer> guardA(a);
-    QPointer<QChartParameters> parametersA(const_cast<QChartParameters*>(a->parameters()));
     QVERIFY(a->addSeries(&external));
     widget.setLayer(a);
+    publish(widget);
 
     delete a;
     QVERIFY(widget.layer() == nullptr);
     QVERIFY(!guardA);
-    QVERIFY(!parametersA);
     QVERIFY(!external.parent());
 
     widget.setLayer(b);
+    publish(widget);
     QVERIFY(widget.layer() == b);
     QVERIFY(b->addSeries(&external));
 }
@@ -141,10 +141,11 @@ void TestObjectTeardown::projectionReplacedWithPendingPaint()
 
     c.widget.update();
     c.widget.setProjection(std::make_unique<QPolarProjection>());
+    publish(c.widget);
     auto* expected = c.widget.projection();
     QVERIFY(dynamic_cast<const QPolarProjection*>(expected));
     QVERIFY(c.layer->projection() == expected);
-    QVERIFY(c.widget.parameters()->projection() == expected);
+    QVERIFY(c.widget.projection() == expected);
     processEvents(50);
     QVERIFY(!grabWidget(&c.widget).isNull());
 }
@@ -153,9 +154,9 @@ void TestObjectTeardown::projectionReplacedWithPendingPaint()
 void TestObjectTeardown::widget3DOwnsLayerAndGrid()
 {
     QPointer<QChartLayer3D> layerGuard;
-    QPointer<QChartParameters> parametersGuard;
+    ChartConfiguration retained;
     QPointer<const QGridSeries> gridGuard;
-    int layerDeaths = 0, parameterDeaths = 0, gridDeaths = 0;
+    int layerDeaths = 0, gridDeaths = 0;
     {
         QChartWidget3D widget;
         auto* layer = new QChartLayer3D(&widget);
@@ -165,17 +166,17 @@ void TestObjectTeardown::widget3DOwnsLayerAndGrid()
         QVERIFY(gridGuard);
         QVERIFY(!layer->findChild<QGridSeries*>());
         connect(layer, &QObject::destroyed, [&] { ++layerDeaths; });
-        connect(layer->parameters(), &QObject::destroyed, [&] { ++parameterDeaths; });
         connect(gridGuard.data(), &QObject::destroyed, [&] { ++gridDeaths; });
-        parametersGuard = const_cast<QChartParameters*>(layer->parameters());
         widget.setLayer(layer);
+        publish(widget);
+        retained = widget.configuration();
         QVERIFY(widget.layer() == layer);
     }
     QVERIFY(!layerGuard);
-    QVERIFY(!parametersGuard);
+    QVERIFY(retained.layer && retained.widget.projection.mapping);
     QVERIFY(!gridGuard);
     QCOMPARE(layerDeaths, 1);
-    QCOMPARE(parameterDeaths, 1);
+    QVERIFY(retained.layer->dataBounds);
     QCOMPARE(gridDeaths, 1);
 }
 
@@ -187,6 +188,7 @@ void TestObjectTeardown::widget3DLayerDestroyedBeforeWidget()
     auto* b = new QChartLayer3D(&widget);
     QPointer<QChartLayer3D> guard(a);
     widget.setLayer(a);
+    publish(widget);
     QVERIFY(widget.camera3D());
 
     delete a;
@@ -194,6 +196,7 @@ void TestObjectTeardown::widget3DLayerDestroyedBeforeWidget()
     QVERIFY(!widget.camera3D());
     QVERIFY(!guard);
     widget.setLayer(b);
+    publish(widget);
     QVERIFY(widget.layer() == b);
 }
 
@@ -208,6 +211,7 @@ void TestObjectTeardown::widget3DSeriesDestroyedBeforeCollect()
     delete series;
     QVERIFY(layer->seriesList().isEmpty());
     widget.setLayer(layer);
+    publish(widget);
     QVERIFY(firstFrame(widget));
     QVERIFY(!grabWidget(&widget).isNull());
 }
@@ -220,15 +224,14 @@ void TestObjectTeardown::inactiveObjectsDestroyed()
     auto* b = new QChartLayer(&widget);
     QLineSeries shared;
     QPointer<QChartLayer> guardB(b);
-    QPointer<QChartParameters> parametersB(const_cast<QChartParameters*>(b->parameters()));
     QVERIFY(a->addSeries(&shared));
     QVERIFY(b->addSeries(&shared));
     widget.setLayer(a);
+    publish(widget);
 
     delete b;
     QVERIFY(widget.layer() == a);
     QVERIFY(!guardB);
-    QVERIFY(!parametersB);
     QVERIFY(a->seriesList().contains(&shared));
     QVERIFY(!shared.parent());
 }
@@ -323,7 +326,9 @@ void TestObjectTeardown::destroySharedSeries()
     auto* w2 = new QChartWidget;
     auto* l2 = new QChartLayer(w2);
     w1->setLayer(l1);
+    publish(*w1);
     w2->setLayer(l2);
+    publish(*w2);
 
     auto* shared = new QLineSeries;
     shared->setPoints({{0, 0, 0}, {1, 1, 0}});
@@ -364,9 +369,11 @@ void TestObjectTeardown::closeOneConsumer()
     auto* w1 = new QChartWidget;
     auto* l1 = new QChartLayer(w1);
     w1->setLayer(l1);
+    publish(*w1);
     auto* w2 = new QChartWidget3D;
     auto* l2 = new QChartLayer3D(w2);
     w2->setLayer(l2);
+    publish(*w2);
 
     QLineSeries shared;
     shared.setPoints({{0, 0, 0}, {1, 1, 0}});
@@ -438,8 +445,8 @@ void TestObjectTeardown::destroyProviderContext()
 void TestObjectTeardown::destroyParameterOwner_data()
 {
     QTest::addColumn<QString>("owner");
-    QTest::newRow("layer-parameters") << QStringLiteral("layer");
-    QTest::newRow("widget-parameters") << QStringLiteral("widget");
+    QTest::newRow("layer-context") << QStringLiteral("layer");
+    QTest::newRow("widget-context") << QStringLiteral("widget");
 }
 
 void TestObjectTeardown::destroyParameterOwner()
@@ -450,26 +457,30 @@ void TestObjectTeardown::destroyParameterOwner()
     auto* w2 = new QChartWidget;
     auto* l2 = new QChartLayer(w2);
     w1->setLayer(l1);
+    publish(*w1);
     w2->setLayer(l2);
+    publish(*w2);
 
     QLineSeries line;
-    QPointer<QChartParameters> parameters;
+    QPointer<QObject> context;
     if (owner == "layer") {
-        parameters = const_cast<QChartParameters*>(l1->parameters());
+        context = l1;
         line.setDataProvider([&] {
             return Points{{0, 0, 0}, {1, 1, 0}};
-        }, parameters);
+        }, context);
     } else {
-        parameters = const_cast<QChartParameters*>(w1->parameters());
+        context = w1;
         line.setDataProvider([&] {
             return Points{{0, 0, 0}, {1, 1, 0}};
-        }, parameters);
+        }, context);
     }
+    // The provider context also subscribes to this shared series.
+    QVERIFY(l1->addSeries(&line));
     QVERIFY(l2->addSeries(&line));
     QCOMPARE(line.count(), 2);
 
     delete w1;
-    QVERIFY(!parameters);
+    QVERIFY(!context);
     QVERIFY(!line.hasDataProvider());
     QVERIFY(line.points().isEmpty());
     QVERIFY(l2->seriesList().contains(&line));

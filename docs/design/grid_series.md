@@ -4,11 +4,11 @@
 
 ## 1. 谁决定网格
 
-每个 Layer 私有持有一个 QGridSeries，默认隐藏。网格不加入 QObject 子树，也不对外提供指针。它直接读取本层只读 Parameters，取得维度、Numeric 范围和投影信息，无需外部数据供应函数。它与普通 Series 一样交付图元和文字快照。Layer 统一收集，Renderer 按图元类型执行。清空外部 Series 时保留网格。
+每个 Layer 私有持有一个 QGridSeries，默认隐藏。网格不加入 QObject 子树，也不对外提供指针。它直接读取本层只读 Current，取得维度、Numeric 范围和投影信息，无需外部数据供应函数。它与普通 Series 一样交付图元和文字快照。Layer 统一收集，Renderer 按图元类型执行。清空外部 Series 时保留网格。
 
 网格由 Numeric 坐标关系定义。Camera 决定取景，观察方向本身不选择网格所在的面。范围无效时停止生成，等待输入恢复。网格不参与反算自身的取景范围。
 
-用户通过 Layer 的 `setGridVisible()`、`setGridColor()`、`setGridLineWidth()` 和 `setGridTickRule()` 配置网格。三维层通过 `setGridMode()` 选取模式，`gridMode()` 返回请求值，`effectiveGridMode()` 返回当前生效值。卸层保留配置，层析构时先释放网格，再释放参数入口。
+用户通过 Layer 的 `setGridVisible()`、`setGridColor()`、`setGridLineWidth()` 和 `setGridTickRule()` 配置网格。三维层通过 `setGridMode()` 选取模式，`gridMode()` 返回请求值，`effectiveGridMode()` 返回当前生效值。卸层保留配置，层析构时先释放网格，再释放配置。
 
 ## 2. 参数域和二维规则
 
@@ -22,7 +22,7 @@
 
 取 $E_u=\\{u_-,u_+\\}$，其余两维同理。任选一维作为自由分量，另两维各固定在一个端点。三种方向各四条边，得到参数盒的十二条棱。沿用底面网格约定，在 $w=w_-$ 上绘制 $(u,b,w_-)$ 和 $(a,v,w_-)$，其中 $a\\in T_u$、$b\\in T_v$。
 
-保留原有特判。只有三维投影报告 `isIdentityMapping()` 为真时才使用 Box。非恒等映射下发出警告，本次有效模式回退到 FaceLine。保留用户请求的 Box 配置，投影改变后重新判断。缺少投影时等待挂接，不能把空投影当作恒等映射。
+保留原有特判。只有三维投影报告 `isIdentityMapping()` 为真时才使用 Box。非恒等映射下发出警告，本次有效模式回退到 FaceLine。保留用户请求的 Box 配置，映射定义或参数变化后，按[同一帧的实参](../projection/projection_parameters_contract.md)重新判断恒等性。缺少投影时等待挂接，不能把空投影当作恒等映射。
 
 ### FaceLine · 中值曲面与穿面曲线
 

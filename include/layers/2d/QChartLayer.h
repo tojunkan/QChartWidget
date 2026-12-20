@@ -17,6 +17,9 @@ public:
     bool fitToNumericBounds(const QRectF& bounds);
 
 private:
+    void invalidateTransform() override final { m_camera.m_config.current.transformValid = false; }
+    CameraConfiguration cameraInput() const override final { return m_camera.pendingConfiguration(); }
+    void publishCamera(const CameraConfiguration& value) override final { m_camera.m_config.publish(value); }
     const QChartAbstractCamera* sceneCamera() const final { return &m_camera; }
     QChartCamera m_camera;
 };

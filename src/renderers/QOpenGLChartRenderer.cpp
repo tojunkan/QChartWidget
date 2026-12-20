@@ -115,20 +115,15 @@ void QOpenGLChartRenderer::drawPrimitives(QChartScene& scene,
     if (is3D) f->glEnable(GL_DEPTH_TEST);
     else      f->glDisable(GL_DEPTH_TEST);
 
-    // ===== 数值域裁剪盒（Numeric space clip box）=====
-    // ★ 盒子**不另存**：它等价于"相机视野盒经投影反算"——三轴范围就是这么得来的
-    //   （见 QChartWidget3D::updateAxes），而 scene 同时带着 camera 与 projection，
-    //   所以现算即可，零新增字段。3D 下由此得到"盒子外的数据看不见"；
-    //   2D 不用（2D 的可见域由 plotArea 与图元级裁剪承担，仍取极值 = 不裁）。
+    // Consume the layer's published bounds. A failed inverse disables this
+    // optional clip, without suppressing forward geometry.
     QVector3D numMin(-3.0e38f, -3.0e38f, -3.0e38f);
     QVector3D numMax( 3.0e38f,  3.0e38f,  3.0e38f);
-    if (is3D) {
-        if (const auto* cam3 = dynamic_cast<const QChartCamera3D*>(scene.camera)) {
-            if (const auto* proj3 = dynamic_cast<const QChartProjection3D*>(scene.projection)) {
-                const QCube b = proj3->computeDataBounds(cam3->viewCube());
-                if (b.isValid()) { numMin = b.min; numMax = b.max; }
-            }
-        }
+    const auto& layer = scene.configuration.layer;
+    if (is3D && layer && layer->dimension == ChartDimension::D3 && layer->dataBounds) {
+        const auto box = layer->dataBounds->cube();
+        numMin = box.min;
+        numMax = box.max;
     }
 
     // ★ 混合状态必须显式接管，不能靠"上下文默认/上一步遗留"：
@@ -635,7 +630,11 @@ void QOpenGLChartRenderer::drawBatch(const QChartScene& scene, const GLBatch& ba
                          ? scene.plotArea.width() / scene.plotArea.height() : 1.0;
 
     prog->bind();
-    prog->setUniformValue("u_viewProj", camera->viewProjectionMatrix(aspect));
+    const auto& config = scene.configuration.camera;
+    const auto vp = config && config->transformValid
+        ? config->projection * config->view
+        : camera->viewProjectionMatrix(aspect);
+    prog->setUniformValue("u_viewProj", vp);
     qreal blendAlpha = 0.0;
     if (const QInterpolatedProjection* interp =
             dynamic_cast<const QInterpolatedProjection*>(scene.projection)) {

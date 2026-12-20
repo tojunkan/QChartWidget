@@ -1,39 +1,54 @@
-# QFunctionalProjection Documentation
+# QFunctionalProjection
 
-## Brief Introduction:
-QFunctionalProjection 是**用户自定义坐标投影**（2D，header-only，继承 QChartProjection）：以 lambda 定义 Numeric ↔ View Cartesian 映射，无需子类化——最简用法只传 `forward`（+可选 backward）；适用于鱼眼、扭曲 Cartesian 等场景。`backward` 缺省时 fromCartesian 返回 (NaN,NaN) + qWarning；包络 `dataToView/viewToData` 缺省时**回退采样法**：computeDataBounds 32×32 采样 fromCartesian、computeViewRect 16×16 采样 toCartesian（全 NaN → 恒等回退）。NaN/Inf 自然传播（调用方负责跳过）。默认域 (0,0,10,10)。
+## 1. 类概述
 
-## Constant Variables:
-None.
+Projection 模块 · [include/projection/2d/QFunctionalProjection.h](../../include/projection/2d/QFunctionalProjection.h) · main 声明对照目标设计。
 
-## Member Variables:
+继承 [QChartProjection](QChartProjection.md)。记录将外部回调包装成二维投影的早期方案。历史入口，暂缓接入。仍为抽象类。不建议派生。
 
-| Type | Name | Description | Available Value | Default Value | Related Classes |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| `std::function<QPointF(qreal,qreal)>` | `m_forward` | （private）正向映射（Numeric → Cartesian） | 函数对象/`nullptr` | 构造必传 | — |
-| `std::function<QPointF(qreal,qreal)>` | `m_backward` | （private）反向映射（Cartesian → Numeric） | 函数对象/`nullptr` | `nullptr` | — |
-| `QRectF` | `m_defaultBounds` | （private）默认 Numeric 范围 | `QRectF` | 构造入参默认 (0,0,10,10) | — |
-| `std::function<QRectF(const QRectF&)>` | `m_dataToView` | （private）dataBounds → viewRect 包络 | 函数对象/`nullptr` | `nullptr`（=恒等） | — |
-| `std::function<QRectF(const QRectF&)>` | `m_viewToData` | （private）viewRect → dataBounds 包络 | 函数对象/`nullptr` | `nullptr`（=恒等） | — |
+## 2. 基本使用
 
-## Member Functions (signals and overrided Qt events are not included):
+需要为时间序列定义波形偏移时，从 [QChartProjection](QChartProjection.md) 开始，参照 [Wave 判例](projection_parameters_contract.md)。本类缺少完整 shader 实现，不能直接构造。不要向旧构造函数传入捕获短生命周期对象的回调。
 
-| Return Value Type | Name | Description | Parameters | Declared Field | Available Value | Called By | Related Classes |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| — | `QFunctionalProjection` | 构造：收 5 个 lambda + 维度名（move 进成员；QChartProjection(name0,name1)） | `std::function<QPointF(qreal,qreal)> forward, std::function<QPointF(qreal,qreal)> backward=nullptr, QRectF defaultBounds=(0,0,10,10), std::function<QRectF(const QRectF&)> dataToView=nullptr, std::function<QRectF(const QRectF&)> viewToData=nullptr, QString name0="x", QString name1="y"` | public | — | 用户（lambda 场景：鱼眼/扭曲等） | — |
-| `CoordinateSystem` | `type` | 覆写（内联）：Functional | 无 | public | `CoordinateSystem::Functional` | — |
-| `QPointF` | `toCartesian` | 覆写：m_forward 空 → qWarning + (NaN,NaN)；否则调 forward（NaN/Inf 自然传播） | `qreal num0, qreal num1` | public | `QPointF` | 经 final vec3 包装被渲染器调用 | — |
-| `QPointF` | `fromCartesian` | 覆写：m_backward 空 → qWarning + (NaN,NaN)；否则调 backward | `qreal x, qreal y` | public | `QPointF` | 反算/包络采样 | — |
-| `QRectF` | `computeDataBounds` | 覆写：m_viewToData 非空 → 直接调用；否则 32×32 采样 fromCartesian 求域（有限点）；全 NaN → 恒等回退 viewRect | `const QRectF& viewRect` | public | `QRectF` | Widget 阶段 | — |
-| `QRectF` | `computeViewRect` | 覆写：m_dataToView 非空 → 直接调用；否则 16×16 采样 toCartesian 求 Cartesian 包围盒；全 NaN → 恒等回退 dataBounds | `const QRectF& dataBounds` | public | `QRectF` | Widget 阶段 | — |
-| `QRectF` | `defaultDataBounds` | 覆写（内联）：返回 m_defaultBounds | 无 | public | `QRectF` | Widget 首次初始化 | — |
+## 3. 公共接口 · 用户
 
-Notes:
-- glslToCartesian/glslFromCartesian 未覆写——基类两纯虚悬空，**本类为抽象类，不可实例化**（S0 亦无实例；如未来 GPU 使用须补 GLSL 表达式覆写，或仅走 CPU 且经子类化补齐）。文档按现行头文件记录。
-- S0 无测试实例；行为由旧 test_qchartprojection 参考。
+以下为 main 的 public 声明，带参设计见[实参数传递](projection_parameters_contract.md)。
 
-## Overrided Qt Events:
-无（非 QObject）。
+```cpp
+QFunctionalProjection(std::function<QPointF(qreal num0, qreal num1)> forward, std::function<QPointF(qreal x, qreal y)> backward = nullptr, QRectF defaultBounds = QRectF(0, 0, 10, 10), std::function<QRectF(const QRectF&)> dataToView = nullptr, std::function<QRectF(const QRectF&)> viewToData = nullptr, QString name0 = "x", QString name1 = "y");
+CoordinateSystem type() const override;
+QPointF toCartesian(qreal num0, qreal num1) const override;
+QPointF fromCartesian(qreal x, qreal y) const override;
+QRectF computeDataBounds(const QRectF& viewRect) const override;
+QRectF computeViewRect(const QRectF& dataBounds) const override;
+QRectF defaultDataBounds() const override;
+```
 
-## Signals:
-None.（非 QObject，无信号）
+构造时接收函数、默认域和维名。`toCartesian` 调用 forward，`fromCartesian` 调用 backward，缺少对应函数时返回 NaN 分量。`type()` 仅标记函数包装类别。
+
+## 4. 扩展接口 · 开发者
+
+无新增 protected 状态。旧接口允许省略 backward，正式映射必须提供反算。开发者目前应从维度基类实现具名类型，显式给出正向 GLSL。
+
+## 5. 内部实现 · 库作者
+
+`m_forward`、`m_backward` 按上述 std::function 类型保存构造回调，捕获引用的寿命由提供者保证。`QRectF m_defaultBounds` 默认 (0,0,10,10)。`m_dataToView`、`m_viewToData` 保存两个可空的矩形回调。
+
+## 6. 核心运行机制
+
+`defaultDataBounds` 返回保存的域。`computeViewRect` 和 `computeDataBounds` 优先调用相应回调，否则分别采样 17² 和 33² 个位置。全无效时退回输入矩形可能混淆空间。
+
+## 7. 相关类与参考文档
+
+- [QChartProjection](QChartProjection.md) 说明继承的公共契约。
+- [空间映射](projection_contract.md)给出分量顺序、失败语义和跨类判例。
+- [参数与身份](projection_parameters_contract.md)说明同族判定和 CPU、GLSL 的分工。
+- [测试体系](../testing/test_architecture.md)说明 S3 范围。本文示例不代表验收结果。
+
+## 8. 待讨论的问题
+
+采用保留闭包类型的模板，还是等待数学表达式工具统一生成？比较生成代码体积、定义身份及双端一致性。
+
+## 9. 实现差异与待办事项（临时）
+
+尚未实现两个纯虚 GLSL 接口，无法直接构造。若恢复入口，需同时验证必需的反算、正向 shader、同包装不同公式的区分及无效域。

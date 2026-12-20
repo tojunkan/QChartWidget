@@ -8,10 +8,10 @@
 |---|---|---|
 | 将高维样本降为散点或从程序状态获取几何数据 | 外部处理过程或可选数据源 | 交付 Numeric 数据。允许批处理、有状态和不可逆算法 |
 | 配置本层标准网格 | [QGridSeries](grid_series.md) | 直接读取本层只读参数，按维度和模式生成几何 |
-| 用折线自定义辅助网格 | QChartParameters + DataProvider + 折线 | 在 Numeric 空间选取等值线，断开不连续的路径，后端处理投影与细分 |
+| 用折线自定义辅助网格 | Current + DataProvider + 折线 | 在 Numeric 空间选取等值线，断开不连续的路径，后端处理投影与细分 |
 | 将相同点集表达为折线或散点 | Series | 交付只读图元与文字，由消费环境适配坐标分量。生成规则随 Series 扩展 |
 | 以特定组件组合封装图表 | Layer | 组织成员并检查环境兼容性，优先复用既有 Series |
-| 实现新的坐标映射 | Projection | 定义映射、有效域和范围计算，明确可用后端 |
+| 实现新的坐标映射 | Projection | 提供 CPU 正反算、正向 GLSL、有效域及范围规则。逆向 GLSL 可选，参见[带参 Wave](../projection/projection_parameters_contract.md) |
 | 自定义交互或外围绘制 | 具体 Widget 的受保护入口 | 使用公开操作修改状态，通过 `scheduleRepaint()` 请求绘制 |
 | 将同一组指令输出到另一种介质 | Renderer | 消费指令并管理后端资源。TikZ 是设想，尚无现成导出承诺 |
 
@@ -21,24 +21,74 @@
 
 若只需一组自定义参考线，可复用普通折线。以下网格跟随指定层。`gridPoints` 由扩展提供，范围或绘图区无效时返回空点集。
 
-```cpp
-const auto* p = layer->parameters();
-grid.setDataProvider([p] { return gridPoints(*p); }, p);
-QObject::connect(p, &QChartParameters::dataBoundsChanged, &grid, &QLineSeries::invalidateData);
-QObject::connect(p, &QChartParameters::plotAreaChanged, &grid, &QLineSeries::invalidateData);
-```
-
-第二个参数约束回调寿命。依赖哪些变化由显式连接决定，换源时调用者应撤销旧连接。取数在 Series 所在线程同步执行，耗时分析宜在外部提前完成。供应期间拒绝逐项编辑，整体替换数据或清空时解除供应关系。
+供应函数按需读取绑定层最后发布的 [Current](configuration_contract.md)。订阅该层持有者发布的范围和绘图区变化，变化时使折线数据失效。绑定层销毁后停止读取。依赖哪些变化由显式连接决定，换源时调用者应撤销旧连接。取数在 Series 所在线程同步执行，耗时分析宜在外部提前完成。供应期间拒绝逐项编辑，整体替换数据或清空时解除供应关系。
 
 视窗中心线需要区分两种意图。若它跟随指定的地图窗口，参数来源就是该窗口，两处显示同一结果。若每个窗口都要自己的中心线，结果依赖各自的环境，必须分开计算或分别实例化。没有声明这种区别之前，不能用最近一次绘制的窗口覆盖共享缓存。
 
 ## 3. 权限与组合
 
 - 用户通过公开入口组装对象。开发者通过明确的扩展点生成内容、提出兼容条件或处理交互。连接表、挂接编号、帧状态和缓存替换由库内部维护。
-- 特化 Layer 可以拒绝不合适的 Projection。挂层和替换投影都要在提交前检查。推荐配置能否自动应用尚待决定，不能暗中覆盖其他层使用的映射。
+- 特化 Layer 可以拒绝不合适的 Projection。挂层、替换投影和修改实参都要在写入 Pending 前检查候选组合。推荐配置能否自动应用尚待决定，不能暗中覆盖其他层使用的映射。
 - Series 只更新自己的结果并通知订阅者。Renderer 的可见性、细分和上传状态归后端。扩展不能通过借用结果修改其他消费者的数据。
 
-## 4. 验收问题
+## 4. 给 Widget 或 Layer 增加配置
+
+开发者通过公开的业务 getter、setter 向用户提供功能。需要延迟提交时，在所属对象的 `extensions` 中增加配置块。无额外参数的派生类可以完全省略这一步。自行管理的成员由开发者负责快照一致性、生命周期和失效。
+
+<a id="extensions"></a>
+
+### 4.1 数据与权限
+
+WidgetConfiguration 和 LayerConfiguration 各有一个固定类型 `ConfigurationExtensions`，默认空。Camera 不设扩展栏。每个容器以类型区分多个独立块，同一类型在同一容器里只有一份。地理层和派生的气象层可分别使用自己的类型，互不替换。需要多个同类条目时由块内集合组织。
+
+容器的 `get<T>()` 和 `update<T>()` 是模板，外层配置、Widget、Layer、Renderer 的类型保持固定。只读查询缺块时返回空。写入仅经所属对象受保护的更新入口进行。开发者不能取得整张可写 Pending、跨回调保留可写引用或改写已发布快照。底层按类型共享不可变值。
+
+### 4.2 从一个业务 setter 开始
+
+例如开发者想在指定经度画一条参考线。用户只需调用 `setReferenceLongitude(120)`。以下是派生 Layer 中的接口草案，示范首次读取、校验和同轮累积。
+
+```cpp
+private:
+    struct GuideOptions { double longitude = 0; };
+
+public:
+    double referenceLongitude() const {
+        const auto* p = configuration<GuideOptions>();
+        return p ? p->longitude : 0.0;
+    }
+
+    void setReferenceLongitude(double value) {
+        if (!std::isfinite(value) || value < -180 || value > 180)
+            return;
+        updateConfiguration<GuideOptions>([value](GuideOptions& next) {
+            next.longitude = value;
+        });
+    }
+```
+
+1. 定义可复制的值类型和默认值。旧快照不得通过共享可变引用读到后续修改。类型是否向其他消费者公开由开发者决定。
+2. getter 读取 Current。更新入口先检查写权限，再取该块最新 Pending，首次缺块时按默认值构造。相对操作基于回调里的值计算。拒绝时不创建或改写块。
+3. 核心按 [G2](configuration_contract.md) 合并调度。非活动层保留请求。发布时扩展块与核心值来自同轮提交，通知前已重置参与者的 Pending。
+4. 持有者报告本轮更新的块类型，同一块多次写入只报告一次。没有等值比较能力时可按成功写入保守报告。开发者在本帧收集前使依赖该块的结果失效，例如只重建参考线。核心不推断字段依赖，也不替扩展清空所有 Series 缓存。
+
+### 4.3 参与范围
+
+| 开发需求 | 允许的操作 |
+|---|---|
+| 新增独立配置 | 派生类在自己的 setter 校验输入，用受保护的更新入口编辑所属块，决定从哪一级缓存开始失效 |
+| 组合现有请求 | 调用核心公开 setter，保留逐次准入语义。组合调用不保证全部成功或全部撤回 |
+| 使用核心结果 | 发布后读取同帧 Current。若通知中还要改变环境，只能请求下一轮 |
+| 新增同轮跨组件依赖 | 由库作者修改 G1、提交顺序、可用性与 Δ 判据，并补测试。没有对外开放的 Commit 计算钩子 |
+
+派生类可将块类型声明为 private，要求后继类通过业务接口访问，或声明为 protected 允许复用。类型可见性用于约定协作边界。用户只拿到值副本或只读视图。直接写核心 Pending、改 Current、强制发布和绕过 C0 准入均不开放。
+
+### 4.4 块的寿命与失效
+
+容器在 `std::unordered_map` 中以 `std::type_index` 为键保存 `std::shared_ptr<const void>`。内部更新复制候选值后替换条目。持有 `get<T>()` 所得指针期间须保留相应快照。块要有稳定默认值和独立复制语义，不能共享可变子对象。首次写入被拒绝时不留空块。每轮按对象和类型去重，`extensionChanged(std::type_index)` 只标明变化块。没有比较能力时可保守报告。是否优先使用显式比较器或类型相等运算仍待决定。
+
+## 5. 验收问题
+
+同一层的两个块能否独立更新？旧快照是否保持原值？连续写同一块是否只通知一次？非活动层的块是否保留到挂接？C 阶段是否在调用写回调之前拒绝请求？仅改参考线时，海岸线的 Numeric 数据是否仍可复用？
 
 增加一种 Series 时，能否保持 Layer 的收集流程和 Renderer 对既有图元的处理不变？增加一个窗口时，能否沿用同一份内容而独立取景？删除其中一个窗口后，外部持有的 Series 能否继续服务其他窗口？
 

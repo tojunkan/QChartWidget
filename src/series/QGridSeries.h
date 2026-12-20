@@ -3,7 +3,7 @@
 #include <QVector>
 #include "QChartLayer3D.h"
 
-class QChartParameters;
+class QChartAbstractLayer;
 
 // Grid geometry owned by a Layer. It reads the layer's read-only Parameters
 // directly and publishes ordinary read-only primitives; it is not a member of
@@ -15,7 +15,7 @@ public:
     using Mode = QChartLayer3D::GridMode;
     using TickRule = QChartAbstractLayer::GridTickRule;
 
-    const QChartParameters* parameters() const { return m_parameters; }
+    const QChartAbstractLayer* owner() const { return m_owner; }
 
     Mode mode() const { return m_mode; }
     void setMode(Mode mode);
@@ -32,11 +32,11 @@ public:
 
 private:
     friend class QChartAbstractLayer;
-    explicit QGridSeries(const QChartParameters* parameters);
+    explicit QGridSeries(const QChartAbstractLayer* owner);
 
     QVector<QChartPrimitive> buildPrimitives(bool reportBoxFallback) const;
 
-    const QChartParameters* m_parameters = nullptr;
+    const QChartAbstractLayer* m_owner = nullptr;
     Mode m_mode = Mode::FaceLine;
     TickRule m_tickRule;
     qreal m_lineWidth = 1.0;

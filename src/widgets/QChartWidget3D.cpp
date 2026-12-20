@@ -8,11 +8,11 @@
 
 
 QChartWidget3D::QChartWidget3D(QWidget* parent)
-    : QChartAbstractWidget(ChartDimension::D3, parent), m_projection3D(std::make_unique<QCartesianProjection3D>())
+    : QChartAbstractWidget(ChartDimension::D3, parent)
 {
 }
 
-QChartWidget3D::~QChartWidget3D() { unsetLayer(); }
+QChartWidget3D::~QChartWidget3D() { detach(); }
 
 bool QChartWidget3D::acceptsLayer(QChartAbstractLayer* candidate) const
 {
@@ -21,10 +21,7 @@ bool QChartWidget3D::acceptsLayer(QChartAbstractLayer* candidate) const
 
 void QChartWidget3D::setProjection3D(std::unique_ptr<QChartProjection3D> proj)
 {
-    if (!replaceProjection(proj.get())) return;
-    m_projection3D = std::move(proj);
-    scheduleRepaint();
-    emit projectionChanged(m_projection3D.get());
+    replaceProjection(std::move(proj));
 }
 
 QCube QChartWidget3D::dataBounds3D() const
@@ -32,16 +29,17 @@ QCube QChartWidget3D::dataBounds3D() const
     return layer3D() ? layer3D()->dataBounds() : QCube();
 }
 
-void QChartWidget3D::onPlotAreaChanged(const QRectF& newPlotArea)
+void QChartWidget3D::resolveCamera(CameraConfiguration& camera, const QRectF& newPlotArea, bool fit)
 {
-    Q_UNUSED(newPlotArea);
-    QChartCamera3D* cam = layer3D() ? layer3D()->camera3D() : nullptr;
-    if (!cam) return;
-    if (!cam->autoFit()) return;
-
-    ++m_plotAreaFitCount;
-    if (cam->fitCameraConfig(plotArea(), FitConstraint::FixedFov))
-        ++m_plotAreaFitChangeCount;
+    bool notify = false;
+    if (fit && camera.autoFit) {
+        ++m_plotAreaFitCount;
+        if (QChartCamera3D::computeFitCameraConfig(camera, notify, newPlotArea, FitConstraint::FixedFov))
+            ++m_plotAreaFitChangeCount;
+    }
+    camera.view = QChartCamera3D::computeViewMatrix(camera);
+    camera.projection = QChartCamera3D::computeProjectionMatrix(camera, newPlotArea.width() / newPlotArea.height());
+    camera.transformValid = true;
 }
 
 qreal QChartWidget3D::wheelDollyFactor(int angleDeltaY)
@@ -122,5 +120,5 @@ QCube QChartWidget3D::viewCube() const
 
 void QChartWidget3D::setViewCube(const QCube& box)
 {
-    if (auto* l = layer3D()) l->setViewCube(box);
+    if (auto* l = dynamic_cast<QChartLayer3D*>(m_target.data())) l->setViewCube(box);
 }

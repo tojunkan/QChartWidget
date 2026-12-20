@@ -25,7 +25,6 @@ public:
 
     QPointF cartesianToPixel(qreal cx, qreal cy) const;
     QPointF pixelToCartesian(const QPointF& pixel) const;
-    const QChartAbstractProjection* projection() const override final { return m_projection.get(); }
 
 protected:
     void onMousePress(QMouseEvent* e) override;
@@ -34,13 +33,12 @@ protected:
     void onWheel(QWheelEvent* e) override;
 
 private:
-    void onPlotAreaChanged(const QRectF& newPlotArea) override final;
+    void resolveCamera(CameraConfiguration& camera, const QRectF& newPlotArea, bool fit) override final;
     bool acceptsLayer(QChartAbstractLayer*) const override final;
     void endInteraction() override final { m_panning = false; }
 
     QChartLayer* layer2D() const;
 
-    std::unique_ptr<QChartProjection> m_projection;
 
     bool m_panning = false;
     QPointF m_lastPixel;

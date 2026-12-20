@@ -60,6 +60,12 @@ void QChartRenderer::render(const QChartScene& input, QPaintDevice* device)
 {
     // Backends resolve geometry and labels in a private, implicitly shared frame.
     QChartScene scene = input;
+    if (scene.configuration.layer) {
+        const auto& environment = scene.configuration.widget;
+        if (!environment.layout.plotArea) return;
+        scene.plotArea = *environment.layout.plotArea;
+        scene.projection = environment.projection.mapping.get();
+    }
     if (!device || !scene.camera || !scene.projection) {
         return;
     }

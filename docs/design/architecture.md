@@ -43,14 +43,14 @@ Series 是数据解释与绘制组织的交界。例如，同一组点可以表�
 Numeric ── Projection ──→ View ── Camera + plotArea ──→ Pixel
 ```
 
-Numeric 给出绘制坐标，业务含义由输入方约定。Projection 定义几何映射，Camera 保存取景状态。Layer 结合两者反算 Numeric 包围范围 dataBounds。非线性映射下，包围范围可能包含不可见区域。只有显式取景请求可以用它重新适配 Camera，逐帧绘制不得反复往返拟合。
+Numeric 给出绘制坐标，业务含义由输入方约定。Projection 定义几何映射，Camera 保存取景状态。Layer 结合两者反算 Numeric 包围范围 dataBounds。非线性映射下，理想包围范围可能包含不可见区域，采样估计还可能漏掉极值。只有显式取景请求可以用它重新适配 Camera，逐帧绘制不得反复往返拟合。
 
-**QChartParameters 提供只读查询和变化通知。** 原有对象继续维护各自状态。读取参数时，开发者必须选择依赖的对象。
+**对象持有局部状态，Widget 统一发布绘制环境。** 配置值类型随所属对象定义。组件用 Pending 检查局部请求，用 Current 回答查询。Widget 根据活动关系收集窗口、层及相机三个平级部分，按 [G1 与 G2](configuration_contract.md) 协调计算、发布后通知。[ChartConfiguration](ChartConfiguration.md) 描述本帧的绘制环境，ChartScene 描述绘制内容。两者必须配套消费。只有前者的已发布副本可用于比较环境变化。
 
 | 入口 | 跟随什么 | 解除挂接后 |
 |---|---|---|
-| `widget->parameters()` | 窗口的绘图区、投影和活动层视窗 | 窗口仍有绘图区和投影。没有活动层时视窗与数据范围无效 |
-| `layer->parameters()` | 指定层自己的 Camera 及挂接环境 | 保留该层视窗。绘图区、投影和数据范围不可用，不转向其他层 |
+| Widget 的 Current | 窗口的绘图区、投影和活动层视窗 | 窗口仍有绘图区和投影。没有活动层时视窗与数据范围无效 |
+| Layer 的 Current | 指定层自己的 Camera 及挂接环境 | 保留该层视窗。绘图区、投影和数据范围不可用，不转向其他层 |
 
 以轴为例，时间、主成分或财务指标的意义由外部解释。绘制时可以在指定 Numeric 维度上选取一组数值，固定一个分量、沿其他分量生成网格线，交给 Projection 映射。笛卡尔边框刻度、标签格式和外围排版属于可选表达。绘制网格无需预先建立 Axis 对象，也无需让轴保管取景范围。
 
@@ -58,7 +58,7 @@ Numeric 给出绘制坐标，业务含义由输入方约定。Projection 定义�
 
 一次缩放涉及两条方向不同的操作。
 
-1. **通知变化。** Camera 改变，参数入口通知范围可能变化。订阅该范围的网格将依赖该范围的几何置脏，Layer 转发绘制请求，Widget 合并排帧。普通海岸线只需更新下游变换。
+1. **请求与提交。** Camera 写入 Pending，Widget 合并排帧。帧首提交后，范围变化使依赖它的网格几何失效。普通海岸线只需更新下游变换。
 2. **读取结果。** Widget 先确定布局和取景，再收集 Scene。QGridSeries 直接读取本层参数生成指令。使用 DataProvider 的普通 Series 按需取数。发布缓存不再发出输入变化通知。
 
 只改线宽时保留数值数据。取数期间再收到的失效请求留给下一次读取。数据供应函数不得修改自己读取的视窗，跟随视窗的网格也不得参与决定该视窗的自动取景。这样可以避免通过参数形成反馈循环。
@@ -75,6 +75,11 @@ Numeric 给出绘制坐标，业务含义由输入方约定。Projection 定义�
 | 要解决的问题 | 设计文档 |
 |---|---|
 | 新增一种数据表达或输出方式 | [扩展契约](extension_contract.md) |
+| 如何提交配置、读取同帧环境 | [配置与调度](configuration_contract.md) · [读取与类参考](configuration_contract.md#reading) |
+| Numeric 与 Cartesian 怎样互算 | [Projection 空间契约与类索引](../projection/projection_contract.md) |
+| 如何增加带参映射并共享 CPU 与 GPU 实参 | [映射身份与参数传递](../projection/projection_parameters_contract.md) |
+| 二维视野、视觉锚点、点互算和 G1 | [二维 Camera](../camera/camera2d_contract.md) |
+| 三维绘制边界、相机适配和 G1 | [三维 Camera](../camera/camera3d_contract.md) |
 | 三种网格在 Numeric 空间如何定义 | [网格生成规则](grid_series.md) |
 | 2D 与 3D 如何共用实现 | [基类和派生类](design_base_derived.md) |
 | 一帧如何经过各个对象 | [绘制管线](design_drawing_pipeline.md) |
@@ -85,5 +90,5 @@ Numeric 给出绘制坐标，业务含义由输入方约定。Projection 定义�
 ## 7. 跨维绘制与环境依赖
 
 - **Series 按绘制语义组织。** 取消二维、三维继承分支。注册时先检查 `supportsDimension()`，默认接受两种维度，曲面等特殊表达可收紧限制。进入 Projection 前，二维目标取前两个分量，三维目标将缺失的第三分量补零。原数据和共享快照保持不变。
-- **Parameters 只读。** 它提供查询与订阅，状态修改交给原所有者。Series 可以根据明确绑定的环境选择生成算法。例如 QGridSeries 在二维生成两族线，在三维使用 Box、FaceLine 或 Lattice。
+- **Current 只读。** 通过所属对象提出修改请求并订阅变化。Series 可以根据明确绑定的环境选择生成算法。例如 QGridSeries 在二维生成两族线，在三维使用 Box、FaceLine 或 Lattice。
 - **Layer 收集本层内容。** 它管理 Camera、可按需显示的自有网格和外部注册成员。Widget 负责跨层调度。逐层收集不切换活动层，绘制顺序不决定交互焦点。
